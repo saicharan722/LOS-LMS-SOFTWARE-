@@ -1,0 +1,18 @@
+POTLA FINANCE SOLUTIONS
+Vehicle Loan Application Email Verification
+
+Dear Customer,
+
+Thank you for applying for a vehicle loan with POTLA FINANCE SOLUTIONS.
+
+To verify your registered email address and complete your loan application submission, please use the following OTP:
+
+Your OTP for vehicle loan application verification is {{ otp }}
+Application reference: {{ application_reference }}
+Expiry: {{ expiry_minutes }} minutes
+
+Never share this OTP with anyone, including anyone claiming to represent POTLA FINANCE SOLUTIONS.
+If you did not request this code, ignore this email.
+
+Customer Support: {{ support_contact }}{% if support_email %}
+{{ support_email }}{% endif %}

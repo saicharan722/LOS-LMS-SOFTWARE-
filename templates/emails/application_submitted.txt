@@ -1,0 +1,14 @@
+POTLA FINANCE SOLUTIONS
+Loan Application Submitted Successfully
+
+Hello {{ customer_name }},
+
+Your vehicle loan application has been submitted successfully and will undergo further verification and approval.
+
+Application reference: {{ application_reference }}
+Submission date: {{ submitted_at }}
+
+You can sign in to the Customer Portal to follow your application status. Please keep this reference for your records.
+
+Customer Support: {{ support_contact }}{% if support_email %}
+{{ support_email }}{% endif %}

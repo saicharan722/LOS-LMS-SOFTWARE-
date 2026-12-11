@@ -1,0 +1,20 @@
+# Validated project dependency versions.
+# Install the full set with: pip install -r requirements.txt
+Django==6.0.3
+django-allauth==65.15.1
+django-cors-headers==4.9.0
+djangorestframework==3.17.1
+djangorestframework_simplejwt==5.5.1
+gunicorn==26.2.0
+PyJWT==2.12.1
+python-dotenv==1.2.2
+psycopg==3.3.6
+psycopg-binary==3.3.6
+whitenoise==6.12.0
+openpyxl==3.1.5
+pillow==12.1.1
+reportlab==5.0.0
+cryptography==46.0.7
+requests==2.33.1
+razorpay==2.0.1
+stripe==15.2.1

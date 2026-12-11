@@ -1,0 +1,1608 @@
+﻿{
+    "profiles":  [
+                     {
+                         "id":  "customer-demo",
+                         "name":  "Aarav Mehta",
+                         "email":  "aarav.mehta@example.com",
+                         "role":  "Customer",
+                         "mobile":  "+91 98765 43210",
+                         "address":  "Bandra West, Mumbai, Maharashtra",
+                         "employer":  "Meridian Technologies",
+                         "employment":  "Salaried",
+                         "income":  125000,
+                         "obligations":  8000,
+                         "creditScore":  782,
+                         "kyc":  "Verified",
+                         "active":  true,
+                         "branch":  "Hyderabad",
+                         "verified":  true
+                     },
+                     {
+                         "id":  "staff-0",
+                         "name":  "Ananya Sharma",
+                         "email":  "ananya@lendora.example",
+                         "role":  "Loan Officer",
+                         "mobile":  "",
+                         "address":  "",
+                         "employer":  "",
+                         "employment":  "Salaried",
+                         "income":  0,
+                         "obligations":  0,
+                         "creditScore":  0,
+                         "kyc":  "Not verified",
+                         "active":  true,
+                         "branch":  "Hyderabad",
+                         "verified":  true
+                     },
+                     {
+                         "id":  "staff-1",
+                         "name":  "Vikram Shah",
+                         "email":  "vikram@lendora.example",
+                         "role":  "Credit Manager",
+                         "mobile":  "",
+                         "address":  "",
+                         "employer":  "",
+                         "employment":  "Salaried",
+                         "income":  0,
+                         "obligations":  0,
+                         "creditScore":  0,
+                         "kyc":  "Not verified",
+                         "active":  true,
+                         "branch":  "Hyderabad",
+                         "verified":  true
+                     },
+                     {
+                         "id":  "staff-2",
+                         "name":  "Neha Kapoor",
+                         "email":  "neha@lendora.example",
+                         "role":  "Administrator",
+                         "mobile":  "",
+                         "address":  "",
+                         "employer":  "",
+                         "employment":  "Salaried",
+                         "income":  0,
+                         "obligations":  0,
+                         "creditScore":  0,
+                         "kyc":  "Not verified",
+                         "active":  true,
+                         "branch":  "Hyderabad",
+                         "verified":  true
+                     },
+                     {
+                         "id":  "staff-finance",
+                         "name":  "Devika Rao",
+                         "email":  "devika.rao@lendora.example",
+                         "role":  "Finance Manager",
+                         "mobile":  "",
+                         "address":  "",
+                         "employer":  "Lendora Financial Services",
+                         "employment":  "Salaried",
+                         "income":  0,
+                         "obligations":  0,
+                         "creditScore":  0,
+                         "kyc":  "Verified",
+                         "active":  true,
+                         "branch":  "Hyderabad",
+                         "verified":  true
+                     },
+                     {
+                         "id":  "demo-meera",
+                         "name":  "Meera Nair",
+                         "email":  "meera@example.com",
+                         "role":  "Customer",
+                         "mobile":  "",
+                         "address":  "",
+                         "employer":  "Northstar Services",
+                         "employment":  "Salaried",
+                         "income":  105000,
+                         "obligations":  6500,
+                         "creditScore":  782,
+                         "kyc":  "Verified",
+                         "active":  true,
+                         "branch":  "Hyderabad",
+                         "verified":  true
+                     },
+                     {
+                         "id":  "demo-rohan",
+                         "name":  "Rohan Desai",
+                         "email":  "rohan@example.com",
+                         "role":  "Customer",
+                         "mobile":  "",
+                         "address":  "",
+                         "employer":  "Northstar Services",
+                         "employment":  "Salaried",
+                         "income":  105000,
+                         "obligations":  6500,
+                         "creditScore":  782,
+                         "kyc":  "Verified",
+                         "active":  true,
+                         "branch":  "Guntur",
+                         "verified":  true
+                     },
+                     {
+                         "id":  "demo-isha",
+                         "name":  "Isha Patel",
+                         "email":  "isha@example.com",
+                         "role":  "Customer",
+                         "mobile":  "",
+                         "address":  "",
+                         "employer":  "Northstar Services",
+                         "employment":  "Salaried",
+                         "income":  105000,
+                         "obligations":  6500,
+                         "creditScore":  782,
+                         "kyc":  "Verified",
+                         "active":  true,
+                         "branch":  "Bangalore",
+                         "verified":  true
+                     }
+                 ],
+    "products":  [
+                     {
+                         "id":  "PA-200",
+                         "name":  "New Car Loan",
+                         "description":  "Finance a new passenger car.",
+                         "category":  "POTLA Auto Loan",
+                         "productType":  "new_car",
+                         "rate":  8.75,
+                         "fee":  1,
+                         "min":  100000,
+                         "max":  10000000,
+                         "minTerm":  12,
+                         "maxTerm":  84,
+                         "active":  true,
+                         "version":  1,
+                         "ltv":  90,
+                         "downPayment":  10,
+                         "emiFrequency":  "Monthly",
+                         "minimumCreditScore":  700
+                     },
+                     {
+                         "id":  "PA-201",
+                         "name":  "Used Car Loan",
+                         "description":  "Finance a pre-owned car.",
+                         "category":  "POTLA Auto Loan",
+                         "productType":  "used_car",
+                         "rate":  10.25,
+                         "fee":  1.5,
+                         "min":  75000,
+                         "max":  7500000,
+                         "minTerm":  12,
+                         "maxTerm":  72,
+                         "active":  true,
+                         "version":  1,
+                         "ltv":  85,
+                         "downPayment":  15,
+                         "emiFrequency":  "Monthly",
+                         "minimumCreditScore":  680
+                     },
+                     {
+                         "id":  "PA-202",
+                         "name":  "Two-Wheeler Loan",
+                         "description":  "Finance motorcycles and scooters.",
+                         "category":  "POTLA Auto Loan",
+                         "productType":  "two_wheeler",
+                         "rate":  11.5,
+                         "fee":  1.5,
+                         "min":  25000,
+                         "max":  500000,
+                         "minTerm":  6,
+                         "maxTerm":  60,
+                         "active":  true,
+                         "version":  1,
+                         "ltv":  90,
+                         "downPayment":  10,
+                         "emiFrequency":  "Monthly",
+                         "minimumCreditScore":  650
+                     },
+                     {
+                         "id":  "PA-203",
+                         "name":  "Commercial Vehicle Loan",
+                         "description":  "Finance buses, trucks and commercial vehicles.",
+                         "category":  "POTLA Auto Loan",
+                         "productType":  "commercial_vehicle",
+                         "rate":  11,
+                         "fee":  1.5,
+                         "min":  300000,
+                         "max":  50000000,
+                         "minTerm":  12,
+                         "maxTerm":  84,
+                         "active":  true,
+                         "version":  1,
+                         "ltv":  85,
+                         "downPayment":  15,
+                         "emiFrequency":  "Monthly",
+                         "minimumCreditScore":  700
+                     },
+                     {
+                         "id":  "PA-204",
+                         "name":  "Electric Vehicle Loan",
+                         "description":  "Finance new and used electric vehicles.",
+                         "category":  "POTLA Auto Loan",
+                         "productType":  "electric_vehicle",
+                         "rate":  8.5,
+                         "fee":  1,
+                         "min":  50000,
+                         "max":  5000000,
+                         "minTerm":  12,
+                         "maxTerm":  84,
+                         "active":  true,
+                         "version":  1,
+                         "ltv":  90,
+                         "downPayment":  10,
+                         "emiFrequency":  "Monthly",
+                         "minimumCreditScore":  700
+                     },
+                     {
+                         "id":  "PA-205",
+                         "name":  "Taxi and Cab Loan",
+                         "description":  "Finance vehicles for taxi and cab operations.",
+                         "category":  "POTLA Auto Loan",
+                         "productType":  "taxi_cab",
+                         "rate":  10.75,
+                         "fee":  1.5,
+                         "min":  200000,
+                         "max":  2500000,
+                         "minTerm":  12,
+                         "maxTerm":  72,
+                         "active":  true,
+                         "version":  1,
+                         "ltv":  85,
+                         "downPayment":  15,
+                         "emiFrequency":  "Monthly",
+                         "minimumCreditScore":  680
+                     },
+                     {
+                         "id":  "PA-209",
+                         "name":  "Loan Against Car",
+                         "description":  "Release funds against an owned vehicle.",
+                         "category":  "POTLA Auto Loan",
+                         "productType":  "loan_against_car",
+                         "rate":  12,
+                         "fee":  1.5,
+                         "min":  50000,
+                         "max":  5000000,
+                         "minTerm":  12,
+                         "maxTerm":  60,
+                         "active":  true,
+                         "version":  1,
+                         "ltv":  70,
+                         "downPayment":  0,
+                         "emiFrequency":  "Monthly",
+                         "minimumCreditScore":  650
+                     },
+                     {
+                         "id":  "PA-210",
+                         "name":  "Used Vehicle Refinance",
+                         "description":  "Refinance an existing used vehicle loan.",
+                         "category":  "POTLA Auto Loan",
+                         "productType":  "used_vehicle_refinance",
+                         "rate":  10.75,
+                         "fee":  1.25,
+                         "min":  75000,
+                         "max":  7500000,
+                         "minTerm":  12,
+                         "maxTerm":  72,
+                         "active":  true,
+                         "version":  1,
+                         "ltv":  85,
+                         "downPayment":  15,
+                         "emiFrequency":  "Monthly",
+                         "minimumCreditScore":  680
+                     },
+                     {
+                         "id":  "PA-211",
+                         "name":  "Automobile Loan Balance Transfer",
+                         "description":  "Transfer an existing automobile loan to POTLA.",
+                         "category":  "POTLA Auto Loan",
+                         "productType":  "balance_transfer",
+                         "rate":  9.75,
+                         "fee":  1,
+                         "min":  100000,
+                         "max":  15000000,
+                         "minTerm":  12,
+                         "maxTerm":  84,
+                         "active":  true,
+                         "version":  1,
+                         "ltv":  85,
+                         "downPayment":  15,
+                         "emiFrequency":  "Monthly",
+                         "minimumCreditScore":  700
+                     }
+                 ],
+    "applications":  [
+                         {
+                             "id":  "LN-2026-1048",
+                             "fee":  0.5,
+                             "propertyValue":  1360000,
+                             "owner":  "customer-demo",
+                             "product":  "New Car Loan",
+                             "category":  "POTLA Auto Loan",
+                             "amount":  800000,
+                             "tenure":  120,
+                             "rate":  8.9,
+                             "stage":  "Credit assessment",
+                             "date":  "2026-11-11T16:45:33.464Z",
+                             "updated":  "2026-11-17T16:45:33.464Z",
+                             "income":  125000,
+                             "obligations":  8000,
+                             "score":  738,
+                             "employment":  "Salaried",
+                             "employer":  "Meridian Technologies",
+                             "outstanding":  0,
+                             "emi":  10091,
+                             "due":  "2026-11-23T16:45:33.464Z",
+                             "autopay":  true,
+                             "priority":  "Normal",
+                             "officer":  "Ananya Sharma",
+                             "recommended":  800000,
+                             "purpose":  "Give your space a fresh beginning.",
+                             "history":  [
+                                             {
+                                                 "date":  "2026-11-11T16:45:33.464Z",
+                                                 "action":  "Application submitted",
+                                                 "actor":  "Aarav Mehta",
+                                                 "note":  "Application received successfully."
+                                             },
+                                             {
+                                                 "date":  "2026-11-12T16:45:33.464Z",
+                                                 "action":  "Documents verified",
+                                                 "actor":  "Ananya Sharma",
+                                                 "note":  "All submitted documents have been verified."
+                                             },
+                                             {
+                                                 "date":  "2026-11-17T16:45:33.464Z",
+                                                 "action":  "Credit assessment",
+                                                 "actor":  "Ananya Sharma",
+                                                 "note":  "Your application is being reviewed by our credit team."
+                                             }
+                                         ],
+                             "vehicleCategory":  "New Car Loan"
+                         },
+                         {
+                             "id":  "LN-2026-0921",
+                             "fee":  0.5,
+                             "propertyValue":  4165000,
+                             "owner":  "customer-demo",
+                             "product":  "Used Car Loan",
+                             "category":  "POTLA Auto Loan",
+                             "amount":  2450000,
+                             "tenure":  180,
+                             "rate":  8.5,
+                             "stage":  "Disbursed",
+                             "date":  "2025-10-24T16:45:33.464Z",
+                             "updated":  "2026-11-17T16:45:33.464Z",
+                             "income":  125000,
+                             "obligations":  8000,
+                             "score":  782,
+                             "employment":  "Salaried",
+                             "employer":  "Meridian Technologies",
+                             "outstanding":  1742500,
+                             "emi":  24650,
+                             "due":  "2026-11-23T16:45:33.464Z",
+                             "autopay":  true,
+                             "priority":  "Normal",
+                             "officer":  "Ananya Sharma",
+                             "recommended":  2450000,
+                             "purpose":  "Make your dream address your own.",
+                             "history":  [
+                                             {
+                                                 "date":  "2025-10-24T16:45:33.464Z",
+                                                 "action":  "Application submitted",
+                                                 "actor":  "Aarav Mehta",
+                                                 "note":  "Application received successfully."
+                                             },
+                                             {
+                                                 "date":  "2025-10-25T16:45:33.464Z",
+                                                 "action":  "Documents verified",
+                                                 "actor":  "Ananya Sharma",
+                                                 "note":  "All submitted documents have been verified."
+                                             },
+                                             {
+                                                 "date":  "2026-11-17T16:45:33.464Z",
+                                                 "action":  "Disbursed",
+                                                 "actor":  "Ananya Sharma",
+                                                 "note":  "Application status updated."
+                                             }
+                                         ],
+                             "vehicleCategory":  "Used Car Loan"
+                         },
+                         {
+                             "id":  "LN-2026-0876",
+                             "fee":  1,
+                             "propertyValue":  0,
+                             "owner":  "customer-demo",
+                             "product":  "Two-Wheeler Loan",
+                             "category":  "POTLA Auto Loan",
+                             "amount":  150000,
+                             "tenure":  36,
+                             "rate":  13.5,
+                             "stage":  "Disbursed",
+                             "date":  "2026-03-13T16:45:33.464Z",
+                             "updated":  "2026-11-17T16:45:33.464Z",
+                             "income":  125000,
+                             "obligations":  8000,
+                             "score":  782,
+                             "employment":  "Salaried",
+                             "employer":  "Meridian Technologies",
+                             "outstanding":  100000,
+                             "emi":  5090,
+                             "due":  "2026-12-04T16:45:33.464Z",
+                             "autopay":  true,
+                             "priority":  "Normal",
+                             "officer":  "Ananya Sharma",
+                             "recommended":  150000,
+                             "purpose":  "Turn card purchases into easy instalments.",
+                             "history":  [
+                                             {
+                                                 "date":  "2026-03-13T16:45:33.464Z",
+                                                 "action":  "Application submitted",
+                                                 "actor":  "Aarav Mehta",
+                                                 "note":  "Application received successfully."
+                                             },
+                                             {
+                                                 "date":  "2026-03-14T16:45:33.464Z",
+                                                 "action":  "Documents verified",
+                                                 "actor":  "Ananya Sharma",
+                                                 "note":  "All submitted documents have been verified."
+                                             },
+                                             {
+                                                 "date":  "2026-11-17T16:45:33.464Z",
+                                                 "action":  "Disbursed",
+                                                 "actor":  "Ananya Sharma",
+                                                 "note":  "Application status updated."
+                                             }
+                                         ],
+                             "vehicleCategory":  "Two-Wheeler Loan"
+                         },
+                         {
+                             "id":  "LN-2026-0612",
+                             "fee":  1,
+                             "propertyValue":  0,
+                             "owner":  "customer-demo",
+                             "product":  "Commercial Vehicle Loan",
+                             "category":  "POTLA Auto Loan",
+                             "amount":  250000,
+                             "tenure":  36,
+                             "rate":  12.5,
+                             "stage":  "Rejected",
+                             "date":  "2025-08-25T16:45:33.464Z",
+                             "updated":  "2026-11-17T16:45:33.464Z",
+                             "income":  38000,
+                             "obligations":  24000,
+                             "score":  619,
+                             "employment":  "Salaried",
+                             "employer":  "Meridian Technologies",
+                             "outstanding":  0,
+                             "emi":  8363,
+                             "due":  "2026-11-23T16:45:33.464Z",
+                             "autopay":  true,
+                             "priority":  "Normal",
+                             "officer":  "Ananya Sharma",
+                             "recommended":  250000,
+                             "purpose":  "Flexible funds for your everyday goals.",
+                             "history":  [
+                                             {
+                                                 "date":  "2025-08-25T16:45:33.464Z",
+                                                 "action":  "Application submitted",
+                                                 "actor":  "Aarav Mehta",
+                                                 "note":  "Application received successfully."
+                                             },
+                                             {
+                                                 "date":  "2025-08-26T16:45:33.464Z",
+                                                 "action":  "Documents verified",
+                                                 "actor":  "Ananya Sharma",
+                                                 "note":  "All submitted documents have been verified."
+                                             },
+                                             {
+                                                 "date":  "2026-11-17T16:45:33.464Z",
+                                                 "action":  "Rejected",
+                                                 "actor":  "Ananya Sharma",
+                                                 "note":  "Application status updated."
+                                             }
+                                         ],
+                             "vehicleCategory":  "Commercial Vehicle Loan"
+                         },
+                         {
+                             "id":  "LN-2026-1152",
+                             "fee":  0.5,
+                             "propertyValue":  5120000,
+                             "owner":  "demo-meera",
+                             "product":  "Electric Vehicle Loan",
+                             "category":  "POTLA Auto Loan",
+                             "amount":  3200000,
+                             "tenure":  240,
+                             "rate":  8.5,
+                             "stage":  "Accepted",
+                             "date":  "2026-10-30T16:45:33.464Z",
+                             "updated":  "2026-11-16T16:45:33.464Z",
+                             "income":  105000,
+                             "obligations":  8000,
+                             "score":  762,
+                             "employment":  "Salaried",
+                             "employer":  "Northstar Services",
+                             "outstanding":  0,
+                             "emi":  27770,
+                             "due":  "2026-11-18T16:45:33.464Z",
+                             "autopay":  false,
+                             "priority":  "Normal",
+                             "officer":  "Ananya Sharma",
+                             "recommended":  3200000,
+                             "purpose":  "Make your dream address your own.",
+                             "history":  [
+                                             {
+                                                 "date":  "2026-10-30T16:45:33.464Z",
+                                                 "action":  "Application submitted",
+                                                 "actor":  "Meera Nair",
+                                                 "note":  "Application received."
+                                             },
+                                             {
+                                                 "date":  "2026-11-01T16:45:33.464Z",
+                                                 "action":  "Approved",
+                                                 "actor":  "Vikram Shah",
+                                                 "note":  "Approved after document and affordability checks."
+                                             },
+                                             {
+                                                 "date":  "2026-11-02T16:45:33.464Z",
+                                                 "action":  "Sanctioned",
+                                                 "actor":  "Vikram Shah",
+                                                 "note":  "Sanction letter issued."
+                                             },
+                                             {
+                                                 "date":  "2026-11-16T16:45:33.464Z",
+                                                 "action":  "Accepted",
+                                                 "actor":  "Meera Nair",
+                                                 "note":  "Customer accepted the sanctioned terms."
+                                             }
+                                         ],
+                             "vehicleCategory":  "Electric Vehicle Loan"
+                         },
+                         {
+                             "id":  "LN-2026-1147",
+                             "fee":  1,
+                             "propertyValue":  0,
+                             "owner":  "demo-isha",
+                             "product":  "Taxi and Cab Loan",
+                             "category":  "POTLA Auto Loan",
+                             "amount":  180000,
+                             "tenure":  36,
+                             "rate":  12.5,
+                             "stage":  "Accepted",
+                             "date":  "2026-11-04T16:45:33.464Z",
+                             "updated":  "2026-11-16T16:45:33.464Z",
+                             "income":  105000,
+                             "obligations":  8000,
+                             "score":  762,
+                             "employment":  "Salaried",
+                             "employer":  "Northstar Services",
+                             "outstanding":  0,
+                             "emi":  6022,
+                             "due":  "2026-11-18T16:45:33.464Z",
+                             "autopay":  false,
+                             "priority":  "Normal",
+                             "officer":  "Ananya Sharma",
+                             "recommended":  180000,
+                             "purpose":  "Flexible funds for your everyday goals.",
+                             "history":  [
+                                             {
+                                                 "date":  "2026-11-04T16:45:33.464Z",
+                                                 "action":  "Application submitted",
+                                                 "actor":  "Isha Patel",
+                                                 "note":  "Application received."
+                                             },
+                                             {
+                                                 "date":  "2026-11-06T16:45:33.464Z",
+                                                 "action":  "Approved",
+                                                 "actor":  "Vikram Shah",
+                                                 "note":  "Approved after document and affordability checks."
+                                             },
+                                             {
+                                                 "date":  "2026-11-07T16:45:33.464Z",
+                                                 "action":  "Sanctioned",
+                                                 "actor":  "Vikram Shah",
+                                                 "note":  "Sanction letter issued."
+                                             },
+                                             {
+                                                 "date":  "2026-11-16T16:45:33.464Z",
+                                                 "action":  "Accepted",
+                                                 "actor":  "Isha Patel",
+                                                 "note":  "Customer accepted the sanctioned terms."
+                                             }
+                                         ],
+                             "vehicleCategory":  "Taxi and Cab Loan"
+                         },
+                         {
+                             "id":  "LN-2026-0814",
+                             "fee":  0.5,
+                             "propertyValue":  1200000,
+                             "owner":  "demo-rohan",
+                             "product":  "New Car Loan",
+                             "category":  "POTLA Auto Loan",
+                             "amount":  750000,
+                             "tenure":  96,
+                             "rate":  8.9,
+                             "stage":  "Disbursed",
+                             "date":  "2026-04-17T16:45:33.464Z",
+                             "updated":  "2026-04-22T16:45:33.464Z",
+                             "income":  105000,
+                             "obligations":  8000,
+                             "score":  762,
+                             "employment":  "Salaried",
+                             "employer":  "Northstar Services",
+                             "outstanding":  717077,
+                             "emi":  10949,
+                             "due":  "2026-11-06T16:45:33.464Z",
+                             "autopay":  false,
+                             "priority":  "Normal",
+                             "officer":  "Ananya Sharma",
+                             "recommended":  750000,
+                             "purpose":  "Give your space a fresh beginning.",
+                             "history":  [
+                                             {
+                                                 "date":  "2026-04-17T16:45:33.464Z",
+                                                 "action":  "Application submitted",
+                                                 "actor":  "Rohan Desai",
+                                                 "note":  "Application received."
+                                             },
+                                             {
+                                                 "date":  "2026-04-19T16:45:33.464Z",
+                                                 "action":  "Approved",
+                                                 "actor":  "Vikram Shah",
+                                                 "note":  "Approved after document and affordability checks."
+                                             },
+                                             {
+                                                 "date":  "2026-04-20T16:45:33.464Z",
+                                                 "action":  "Sanctioned",
+                                                 "actor":  "Vikram Shah",
+                                                 "note":  "Sanction letter issued."
+                                             },
+                                             {
+                                                 "date":  "2026-04-21T16:45:33.464Z",
+                                                 "action":  "Accepted",
+                                                 "actor":  "Rohan Desai",
+                                                 "note":  "Customer accepted the sanctioned terms."
+                                             },
+                                             {
+                                                 "date":  "2026-04-22T16:45:33.464Z",
+                                                 "action":  "Disbursed",
+                                                 "actor":  "Devika Rao",
+                                                 "note":  "Sample bank disbursement recorded."
+                                             }
+                                         ],
+                             "vehicleCategory":  "New Car Loan"
+                         },
+                         {
+                             "id":  "LN-2026-0782",
+                             "fee":  1,
+                             "propertyValue":  0,
+                             "owner":  "demo-isha",
+                             "product":  "New Car Loan",
+                             "category":  "POTLA Auto Loan",
+                             "amount":  320000,
+                             "tenure":  48,
+                             "rate":  12.5,
+                             "stage":  "Disbursed",
+                             "date":  "2026-03-23T16:45:33.464Z",
+                             "updated":  "2026-03-28T16:45:33.464Z",
+                             "income":  105000,
+                             "obligations":  8000,
+                             "score":  762,
+                             "employment":  "Salaried",
+                             "employer":  "Northstar Services",
+                             "outstanding":  288143,
+                             "emi":  8506,
+                             "due":  "2026-11-21T16:45:33.464Z",
+                             "autopay":  false,
+                             "priority":  "Normal",
+                             "officer":  "Ananya Sharma",
+                             "recommended":  320000,
+                             "purpose":  "Flexible funds for your everyday goals.",
+                             "history":  [
+                                             {
+                                                 "date":  "2026-03-23T16:45:33.464Z",
+                                                 "action":  "Application submitted",
+                                                 "actor":  "Isha Patel",
+                                                 "note":  "Application received."
+                                             },
+                                             {
+                                                 "date":  "2026-03-25T16:45:33.464Z",
+                                                 "action":  "Approved",
+                                                 "actor":  "Vikram Shah",
+                                                 "note":  "Approved after document and affordability checks."
+                                             },
+                                             {
+                                                 "date":  "2026-03-26T16:45:33.464Z",
+                                                 "action":  "Sanctioned",
+                                                 "actor":  "Vikram Shah",
+                                                 "note":  "Sanction letter issued."
+                                             },
+                                             {
+                                                 "date":  "2026-03-27T16:45:33.464Z",
+                                                 "action":  "Accepted",
+                                                 "actor":  "Isha Patel",
+                                                 "note":  "Customer accepted the sanctioned terms."
+                                             },
+                                             {
+                                                 "date":  "2026-03-28T16:45:33.464Z",
+                                                 "action":  "Disbursed",
+                                                 "actor":  "Devika Rao",
+                                                 "note":  "Sample bank disbursement recorded."
+                                             }
+                                         ],
+                             "vehicleCategory":  "New Car Loan"
+                         }
+                     ],
+    "payments":  [
+                     {
+                         "id":  "TXN-078218",
+                         "app":  "LN-2026-0782",
+                         "owner":  "demo-isha",
+                         "product":  "New Car Loan",
+                         "amount":  8506,
+                         "principal":  5448,
+                         "interest":  3058,
+                         "date":  "2026-11-14T16:45:33.464Z",
+                         "method":  "Bank transfer",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-846291",
+                         "app":  "LN-2026-0921",
+                         "owner":  "customer-demo",
+                         "product":  "Used Car Loan",
+                         "amount":  24650,
+                         "date":  "2026-10-24T16:45:33.464Z",
+                         "principal":  12307,
+                         "interest":  12343,
+                         "method":  "Auto-debit",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-845188",
+                         "app":  "LN-2026-0876",
+                         "owner":  "customer-demo",
+                         "product":  "Two-Wheeler Loan",
+                         "amount":  5090,
+                         "date":  "2026-10-10T16:45:33.464Z",
+                         "principal":  3965,
+                         "interest":  1125,
+                         "method":  "Auto-debit",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-081418",
+                         "app":  "LN-2026-0814",
+                         "owner":  "demo-rohan",
+                         "product":  "Commercial Vehicle Loan",
+                         "amount":  10949,
+                         "principal":  5589,
+                         "interest":  5360,
+                         "date":  "2026-10-07T16:45:33.464Z",
+                         "method":  "Bank transfer",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-844085",
+                         "app":  "LN-2026-0921",
+                         "owner":  "customer-demo",
+                         "product":  "Electric Vehicle Loan",
+                         "amount":  24650,
+                         "date":  "2026-09-26T16:45:33.464Z",
+                         "principal":  12307,
+                         "interest":  12343,
+                         "method":  "Auto-debit",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-078228",
+                         "app":  "LN-2026-0782",
+                         "owner":  "demo-isha",
+                         "product":  "Taxi and Cab Loan",
+                         "amount":  8506,
+                         "principal":  5392,
+                         "interest":  3114,
+                         "date":  "2026-09-22T16:45:33.464Z",
+                         "method":  "Bank transfer",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-842982",
+                         "app":  "LN-2026-0876",
+                         "owner":  "customer-demo",
+                         "product":  "New Car Loan",
+                         "amount":  5090,
+                         "date":  "2026-09-12T16:45:33.464Z",
+                         "principal":  3965,
+                         "interest":  1125,
+                         "method":  "Auto-debit",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-081428",
+                         "app":  "LN-2026-0814",
+                         "owner":  "demo-rohan",
+                         "product":  "New Car Loan",
+                         "amount":  10949,
+                         "principal":  5548,
+                         "interest":  5401,
+                         "date":  "2026-09-07T16:45:33.464Z",
+                         "method":  "Bank transfer",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-078238",
+                         "app":  "LN-2026-0782",
+                         "owner":  "demo-isha",
+                         "product":  "New Car Loan",
+                         "amount":  8506,
+                         "principal":  5336,
+                         "interest":  3170,
+                         "date":  "2026-08-23T16:45:33.464Z",
+                         "method":  "Bank transfer",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-081438",
+                         "app":  "LN-2026-0814",
+                         "owner":  "demo-rohan",
+                         "product":  "Loan Against Car",
+                         "amount":  10949,
+                         "principal":  5507,
+                         "interest":  5442,
+                         "date":  "2026-08-08T16:45:33.464Z",
+                         "method":  "Bank transfer",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-078248",
+                         "app":  "LN-2026-0782",
+                         "owner":  "demo-isha",
+                         "product":  "Used Vehicle Refinance",
+                         "amount":  8506,
+                         "principal":  5281,
+                         "interest":  3225,
+                         "date":  "2026-07-24T16:45:33.464Z",
+                         "method":  "Bank transfer",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-081448",
+                         "app":  "LN-2026-0814",
+                         "owner":  "demo-rohan",
+                         "product":  "Automobile Loan Balance Transfer",
+                         "amount":  10949,
+                         "principal":  5467,
+                         "interest":  5482,
+                         "date":  "2026-07-09T16:45:33.464Z",
+                         "method":  "Bank transfer",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-078258",
+                         "app":  "LN-2026-0782",
+                         "owner":  "demo-isha",
+                         "product":  "New Car Loan",
+                         "amount":  8506,
+                         "principal":  5227,
+                         "interest":  3279,
+                         "date":  "2026-06-24T16:45:33.464Z",
+                         "method":  "Bank transfer",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-081458",
+                         "app":  "LN-2026-0814",
+                         "owner":  "demo-rohan",
+                         "product":  "Used Car Loan",
+                         "amount":  10949,
+                         "principal":  5426,
+                         "interest":  5523,
+                         "date":  "2026-06-09T16:45:33.464Z",
+                         "method":  "Bank transfer",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-078268",
+                         "app":  "LN-2026-0782",
+                         "owner":  "demo-isha",
+                         "product":  "Two-Wheeler Loan",
+                         "amount":  8506,
+                         "principal":  5173,
+                         "interest":  3333,
+                         "date":  "2026-05-25T16:45:33.464Z",
+                         "method":  "Bank transfer",
+                         "status":  "Successful"
+                     },
+                     {
+                         "id":  "TXN-081468",
+                         "app":  "LN-2026-0814",
+                         "owner":  "demo-rohan",
+                         "product":  "Commercial Vehicle Loan",
+                         "amount":  10949,
+                         "principal":  5386,
+                         "interest":  5563,
+                         "date":  "2026-05-10T16:45:33.464Z",
+                         "method":  "Bank transfer",
+                         "status":  "Successful"
+                     }
+                 ],
+    "documents":  [
+                      {
+                          "id":  "DOC-101",
+                          "owner":  "customer-demo",
+                          "app":  "LN-2026-1048",
+                          "name":  "PAN card.pdf",
+                          "category":  "Identity proof",
+                          "status":  "Verified",
+                          "date":  "2026-11-12T16:45:33.464Z",
+                          "size":  152000,
+                          "mime":  "application/pdf",
+                          "note":  "Verified by Ananya Sharma",
+                          "history":  [
+                                          {
+                                              "date":  "2026-11-12T16:45:33.464Z",
+                                              "action":  "Verified",
+                                              "actor":  "Ananya Sharma",
+                                              "note":  "Sample document verified."
+                                          }
+                                      ],
+                          "sample":  true
+                      },
+                      {
+                          "id":  "DOC-102",
+                          "owner":  "customer-demo",
+                          "app":  "LN-2026-1048",
+                          "name":  "Bank statement.pdf",
+                          "category":  "Bank statement",
+                          "status":  "Verified",
+                          "date":  "2026-11-12T16:45:33.464Z",
+                          "size":  281000,
+                          "mime":  "application/pdf",
+                          "note":  "Verified by Ananya Sharma",
+                          "history":  [
+                                          {
+                                              "date":  "2026-11-12T16:45:33.464Z",
+                                              "action":  "Verified",
+                                              "actor":  "Ananya Sharma",
+                                              "note":  "Sample document verified."
+                                          }
+                                      ],
+                          "sample":  true
+                      },
+                      {
+                          "id":  "DOC-103",
+                          "owner":  "customer-demo",
+                          "app":  "LN-2026-1048",
+                          "name":  "Salary slip.pdf",
+                          "category":  "Salary slip",
+                          "status":  "Verified",
+                          "date":  "2026-11-12T16:45:33.464Z",
+                          "size":  96000,
+                          "mime":  "application/pdf",
+                          "note":  "Verified by Ananya Sharma",
+                          "history":  [
+                                          {
+                                              "date":  "2026-11-12T16:45:33.464Z",
+                                              "action":  "Verified",
+                                              "actor":  "Ananya Sharma",
+                                              "note":  "Sample document verified."
+                                          }
+                                      ],
+                          "sample":  true
+                      }
+                  ],
+    "tickets":  [
+
+                ],
+    "notices":  [
+                    {
+                        "id":  "NT-1",
+                        "owner":  "customer-demo",
+                        "title":  "Application update",
+                        "text":  "Your Home Renovation Loan is now in credit assessment.",
+                        "date":  "2026-11-17T16:45:33.464Z",
+                        "read":  false,
+                        "page":  "My applications"
+                    },
+                    {
+                        "id":  "NT-2",
+                        "owner":  "customer-demo",
+                        "title":  "Upcoming EMI reminder",
+                        "text":  "Your next home loan instalment of â‚¹24,650 is due in 5 days.",
+                        "date":  "2026-11-18T16:45:33.464Z",
+                        "read":  false,
+                        "page":  "EMI \u0026 payments"
+                    }
+                ],
+    "audit":  [
+                  {
+                      "id":  "AUD-1001",
+                      "actor":  "Ananya Sharma",
+                      "role":  "Loan Officer",
+                      "action":  "Application reviewed",
+                      "target":  "LN-2026-1048",
+                      "date":  "2026-11-17T16:45:33.464Z",
+                      "detail":  "Documents verified. Forwarded for credit assessment."
+                  }
+              ],
+    "policy":  {
+                   "minScore":  650,
+                   "minIncome":  25000,
+                   "maxDti":  50,
+                   "maxLtv":  80,
+                   "version":  1,
+                   "branch":  "Hyderabad"
+               },
+    "finance":  {
+                    "version":  1,
+                    "disbursements":  [
+                                          {
+                                              "id":  "DSB-DEMO-1041",
+                                              "loan":  "LN-2026-0921",
+                                              "owner":  "customer-demo",
+                                              "amount":  2450000,
+                                              "reference":  "DEMO-UTR-463200",
+                                              "settledOn":  "2025-10-24",
+                                              "firstDue":  "2025-11-23T16:45:33.464Z",
+                                              "postedAt":  "2025-10-24T16:45:33.464Z",
+                                              "actor":  "Devika Rao",
+                                              "demo":  true
+                                          },
+                                          {
+                                              "id":  "DSB-DEMO-1042",
+                                              "loan":  "LN-2026-0876",
+                                              "owner":  "customer-demo",
+                                              "amount":  150000,
+                                              "reference":  "DEMO-UTR-463201",
+                                              "settledOn":  "2026-03-13",
+                                              "firstDue":  "2026-04-12T16:45:33.464Z",
+                                              "postedAt":  "2026-03-13T16:45:33.464Z",
+                                              "actor":  "Devika Rao",
+                                              "demo":  true
+                                          },
+                                          {
+                                              "id":  "DSB-DEMO-1043",
+                                              "loan":  "LN-2026-0814",
+                                              "owner":  "demo-rohan",
+                                              "amount":  750000,
+                                              "reference":  "DEMO-UTR-463202",
+                                              "settledOn":  "2026-04-22",
+                                              "firstDue":  "2026-05-22T16:45:33.464Z",
+                                              "postedAt":  "2026-04-22T16:45:33.464Z",
+                                              "actor":  "Devika Rao",
+                                              "demo":  true
+                                          },
+                                          {
+                                              "id":  "DSB-DEMO-1044",
+                                              "loan":  "LN-2026-0782",
+                                              "owner":  "demo-isha",
+                                              "amount":  320000,
+                                              "reference":  "DEMO-UTR-463203",
+                                              "settledOn":  "2026-03-28",
+                                              "firstDue":  "2026-04-27T16:45:33.464Z",
+                                              "postedAt":  "2026-03-28T16:45:33.464Z",
+                                              "actor":  "Devika Rao",
+                                              "demo":  true
+                                          }
+                                      ],
+                    "entries":  [
+                                    {
+                                        "id":  "BNK-DEMO-201",
+                                        "reference":  "DEMO-BANK-981440",
+                                        "originalReceipt":  "TXN-078218",
+                                        "receipt":  "TXN-078218",
+                                        "amount":  8506,
+                                        "settledOn":  "2026-11-14",
+                                        "status":  "Matched",
+                                        "reason":  "Receipt reference, amount, and settlement date verified.",
+                                        "source":  "Sample bank statement",
+                                        "createdAt":  "2026-11-17T16:45:33.464Z",
+                                        "history":  [
+                                                        {
+                                                            "date":  "2026-11-17T16:45:33.464Z",
+                                                            "action":  "Imported",
+                                                            "actor":  "Devika Rao",
+                                                            "note":  "Sample bank settlement."
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "id":  "BNK-DEMO-202",
+                                        "reference":  "DEMO-BANK-981441",
+                                        "originalReceipt":  "",
+                                        "receipt":  "",
+                                        "amount":  24650,
+                                        "settledOn":  "2026-10-24",
+                                        "status":  "Unmatched",
+                                        "reason":  "No matching receipt reference.",
+                                        "source":  "Sample bank statement",
+                                        "createdAt":  "2026-11-17T16:45:33.464Z",
+                                        "history":  [
+                                                        {
+                                                            "date":  "2026-11-17T16:45:33.464Z",
+                                                            "action":  "Imported",
+                                                            "actor":  "Devika Rao",
+                                                            "note":  "Sample bank settlement."
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "id":  "BNK-DEMO-203",
+                                        "reference":  "DEMO-BANK-981442",
+                                        "originalReceipt":  "TXN-845188",
+                                        "receipt":  "TXN-845188",
+                                        "amount":  5090,
+                                        "settledOn":  "2026-10-10",
+                                        "status":  "Matched",
+                                        "reason":  "Receipt reference, amount, and settlement date verified.",
+                                        "source":  "Sample bank statement",
+                                        "createdAt":  "2026-11-17T16:45:33.464Z",
+                                        "history":  [
+                                                        {
+                                                            "date":  "2026-11-17T16:45:33.464Z",
+                                                            "action":  "Imported",
+                                                            "actor":  "Devika Rao",
+                                                            "note":  "Sample bank settlement."
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "id":  "BNK-DEMO-204",
+                                        "reference":  "DEMO-BANK-981443",
+                                        "originalReceipt":  "TXN-081418",
+                                        "receipt":  "TXN-081418",
+                                        "amount":  10949,
+                                        "settledOn":  "2026-10-07",
+                                        "status":  "Matched",
+                                        "reason":  "Receipt reference, amount, and settlement date verified.",
+                                        "source":  "Sample bank statement",
+                                        "createdAt":  "2026-11-17T16:45:33.464Z",
+                                        "history":  [
+                                                        {
+                                                            "date":  "2026-11-17T16:45:33.464Z",
+                                                            "action":  "Imported",
+                                                            "actor":  "Devika Rao",
+                                                            "note":  "Sample bank settlement."
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "id":  "BNK-DEMO-205",
+                                        "reference":  "DEMO-BANK-981444",
+                                        "originalReceipt":  "TXN-844085",
+                                        "receipt":  "TXN-844085",
+                                        "amount":  24650,
+                                        "settledOn":  "2026-09-26",
+                                        "status":  "Matched",
+                                        "reason":  "Receipt reference, amount, and settlement date verified.",
+                                        "source":  "Sample bank statement",
+                                        "createdAt":  "2026-11-17T16:45:33.464Z",
+                                        "history":  [
+                                                        {
+                                                            "date":  "2026-11-17T16:45:33.464Z",
+                                                            "action":  "Imported",
+                                                            "actor":  "Devika Rao",
+                                                            "note":  "Sample bank settlement."
+                                                        }
+                                                    ]
+                                    }
+                                ],
+                    "events":  [
+
+                               ]
+                },
+    "archivedLegacyApplications":  [
+                                       {
+                                           "id":  "LN-2026-1048",
+                                           "fee":  0.5,
+                                           "propertyValue":  1360000,
+                                           "owner":  "customer-demo",
+                                           "product":  "Home Renovation Loan",
+                                           "category":  "Home Loan",
+                                           "amount":  800000,
+                                           "tenure":  120,
+                                           "rate":  8.9,
+                                           "stage":  "Credit assessment",
+                                           "date":  "2026-11-11T16:45:33.464Z",
+                                           "updated":  "2026-11-17T16:45:33.464Z",
+                                           "income":  125000,
+                                           "obligations":  8000,
+                                           "score":  738,
+                                           "employment":  "Salaried",
+                                           "employer":  "Meridian Technologies",
+                                           "outstanding":  0,
+                                           "emi":  10091,
+                                           "due":  "2026-11-23T16:45:33.464Z",
+                                           "autopay":  true,
+                                           "priority":  "Normal",
+                                           "officer":  "Ananya Sharma",
+                                           "recommended":  800000,
+                                           "purpose":  "Give your space a fresh beginning.",
+                                           "history":  [
+                                                           {
+                                                               "date":  "2026-11-11T16:45:33.464Z",
+                                                               "action":  "Application submitted",
+                                                               "actor":  "Aarav Mehta",
+                                                               "note":  "Application received successfully."
+                                                           },
+                                                           {
+                                                               "date":  "2026-11-12T16:45:33.464Z",
+                                                               "action":  "Documents verified",
+                                                               "actor":  "Ananya Sharma",
+                                                               "note":  "All submitted documents have been verified."
+                                                           },
+                                                           {
+                                                               "date":  "2026-11-17T16:45:33.464Z",
+                                                               "action":  "Credit assessment",
+                                                               "actor":  "Ananya Sharma",
+                                                               "note":  "Your application is being reviewed by our credit team."
+                                                           }
+                                                       ]
+                                       },
+                                       {
+                                           "id":  "LN-2026-0921",
+                                           "fee":  0.5,
+                                           "propertyValue":  4165000,
+                                           "owner":  "customer-demo",
+                                           "product":  "Home Purchase Loan",
+                                           "category":  "Home Loan",
+                                           "amount":  2450000,
+                                           "tenure":  180,
+                                           "rate":  8.5,
+                                           "stage":  "Disbursed",
+                                           "date":  "2025-10-24T16:45:33.464Z",
+                                           "updated":  "2026-11-17T16:45:33.464Z",
+                                           "income":  125000,
+                                           "obligations":  8000,
+                                           "score":  782,
+                                           "employment":  "Salaried",
+                                           "employer":  "Meridian Technologies",
+                                           "outstanding":  1742500,
+                                           "emi":  24650,
+                                           "due":  "2026-11-23T16:45:33.464Z",
+                                           "autopay":  true,
+                                           "priority":  "Normal",
+                                           "officer":  "Ananya Sharma",
+                                           "recommended":  2450000,
+                                           "purpose":  "Make your dream address your own.",
+                                           "history":  [
+                                                           {
+                                                               "date":  "2025-10-24T16:45:33.464Z",
+                                                               "action":  "Application submitted",
+                                                               "actor":  "Aarav Mehta",
+                                                               "note":  "Application received successfully."
+                                                           },
+                                                           {
+                                                               "date":  "2025-10-25T16:45:33.464Z",
+                                                               "action":  "Documents verified",
+                                                               "actor":  "Ananya Sharma",
+                                                               "note":  "All submitted documents have been verified."
+                                                           },
+                                                           {
+                                                               "date":  "2026-11-17T16:45:33.464Z",
+                                                               "action":  "Disbursed",
+                                                               "actor":  "Ananya Sharma",
+                                                               "note":  "Application status updated."
+                                                           }
+                                                       ]
+                                       },
+                                       {
+                                           "id":  "LN-2026-0876",
+                                           "fee":  1,
+                                           "propertyValue":  0,
+                                           "owner":  "customer-demo",
+                                           "product":  "Credit Card EMI Conversion",
+                                           "category":  "Credit Card Loan",
+                                           "amount":  150000,
+                                           "tenure":  36,
+                                           "rate":  13.5,
+                                           "stage":  "Disbursed",
+                                           "date":  "2026-03-13T16:45:33.464Z",
+                                           "updated":  "2026-11-17T16:45:33.464Z",
+                                           "income":  125000,
+                                           "obligations":  8000,
+                                           "score":  782,
+                                           "employment":  "Salaried",
+                                           "employer":  "Meridian Technologies",
+                                           "outstanding":  100000,
+                                           "emi":  5090,
+                                           "due":  "2026-12-04T16:45:33.464Z",
+                                           "autopay":  true,
+                                           "priority":  "Normal",
+                                           "officer":  "Ananya Sharma",
+                                           "recommended":  150000,
+                                           "purpose":  "Turn card purchases into easy instalments.",
+                                           "history":  [
+                                                           {
+                                                               "date":  "2026-03-13T16:45:33.464Z",
+                                                               "action":  "Application submitted",
+                                                               "actor":  "Aarav Mehta",
+                                                               "note":  "Application received successfully."
+                                                           },
+                                                           {
+                                                               "date":  "2026-03-14T16:45:33.464Z",
+                                                               "action":  "Documents verified",
+                                                               "actor":  "Ananya Sharma",
+                                                               "note":  "All submitted documents have been verified."
+                                                           },
+                                                           {
+                                                               "date":  "2026-11-17T16:45:33.464Z",
+                                                               "action":  "Disbursed",
+                                                               "actor":  "Ananya Sharma",
+                                                               "note":  "Application status updated."
+                                                           }
+                                                       ]
+                                       },
+                                       {
+                                           "id":  "LN-2026-0612",
+                                           "fee":  1,
+                                           "propertyValue":  0,
+                                           "owner":  "customer-demo",
+                                           "product":  "Credit Card Personal Loan",
+                                           "category":  "Credit Card Loan",
+                                           "amount":  250000,
+                                           "tenure":  36,
+                                           "rate":  12.5,
+                                           "stage":  "Rejected",
+                                           "date":  "2025-08-25T16:45:33.464Z",
+                                           "updated":  "2026-11-17T16:45:33.464Z",
+                                           "income":  38000,
+                                           "obligations":  24000,
+                                           "score":  619,
+                                           "employment":  "Salaried",
+                                           "employer":  "Meridian Technologies",
+                                           "outstanding":  0,
+                                           "emi":  8363,
+                                           "due":  "2026-11-23T16:45:33.464Z",
+                                           "autopay":  true,
+                                           "priority":  "Normal",
+                                           "officer":  "Ananya Sharma",
+                                           "recommended":  250000,
+                                           "purpose":  "Flexible funds for your everyday goals.",
+                                           "history":  [
+                                                           {
+                                                               "date":  "2025-08-25T16:45:33.464Z",
+                                                               "action":  "Application submitted",
+                                                               "actor":  "Aarav Mehta",
+                                                               "note":  "Application received successfully."
+                                                           },
+                                                           {
+                                                               "date":  "2025-08-26T16:45:33.464Z",
+                                                               "action":  "Documents verified",
+                                                               "actor":  "Ananya Sharma",
+                                                               "note":  "All submitted documents have been verified."
+                                                           },
+                                                           {
+                                                               "date":  "2026-11-17T16:45:33.464Z",
+                                                               "action":  "Rejected",
+                                                               "actor":  "Ananya Sharma",
+                                                               "note":  "Application status updated."
+                                                           }
+                                                       ]
+                                       },
+                                       {
+                                           "id":  "LN-2026-1152",
+                                           "fee":  0.5,
+                                           "propertyValue":  5120000,
+                                           "owner":  "demo-meera",
+                                           "product":  "Home Purchase Loan",
+                                           "category":  "Home Loan",
+                                           "amount":  3200000,
+                                           "tenure":  240,
+                                           "rate":  8.5,
+                                           "stage":  "Accepted",
+                                           "date":  "2026-10-30T16:45:33.464Z",
+                                           "updated":  "2026-11-16T16:45:33.464Z",
+                                           "income":  105000,
+                                           "obligations":  8000,
+                                           "score":  762,
+                                           "employment":  "Salaried",
+                                           "employer":  "Northstar Services",
+                                           "outstanding":  0,
+                                           "emi":  27770,
+                                           "due":  "2026-11-18T16:45:33.464Z",
+                                           "autopay":  false,
+                                           "priority":  "Normal",
+                                           "officer":  "Ananya Sharma",
+                                           "recommended":  3200000,
+                                           "purpose":  "Make your dream address your own.",
+                                           "history":  [
+                                                           {
+                                                               "date":  "2026-10-30T16:45:33.464Z",
+                                                               "action":  "Application submitted",
+                                                               "actor":  "Meera Nair",
+                                                               "note":  "Application received."
+                                                           },
+                                                           {
+                                                               "date":  "2026-11-01T16:45:33.464Z",
+                                                               "action":  "Approved",
+                                                               "actor":  "Vikram Shah",
+                                                               "note":  "Approved after document and affordability checks."
+                                                           },
+                                                           {
+                                                               "date":  "2026-11-02T16:45:33.464Z",
+                                                               "action":  "Sanctioned",
+                                                               "actor":  "Vikram Shah",
+                                                               "note":  "Sanction letter issued."
+                                                           },
+                                                           {
+                                                               "date":  "2026-11-16T16:45:33.464Z",
+                                                               "action":  "Accepted",
+                                                               "actor":  "Meera Nair",
+                                                               "note":  "Customer accepted the sanctioned terms."
+                                                           }
+                                                       ]
+                                       },
+                                       {
+                                           "id":  "LN-2026-1147",
+                                           "fee":  1,
+                                           "propertyValue":  0,
+                                           "owner":  "demo-isha",
+                                           "product":  "Credit Card Personal Loan",
+                                           "category":  "Credit Card Loan",
+                                           "amount":  180000,
+                                           "tenure":  36,
+                                           "rate":  12.5,
+                                           "stage":  "Accepted",
+                                           "date":  "2026-11-04T16:45:33.464Z",
+                                           "updated":  "2026-11-16T16:45:33.464Z",
+                                           "income":  105000,
+                                           "obligations":  8000,
+                                           "score":  762,
+                                           "employment":  "Salaried",
+                                           "employer":  "Northstar Services",
+                                           "outstanding":  0,
+                                           "emi":  6022,
+                                           "due":  "2026-11-18T16:45:33.464Z",
+                                           "autopay":  false,
+                                           "priority":  "Normal",
+                                           "officer":  "Ananya Sharma",
+                                           "recommended":  180000,
+                                           "purpose":  "Flexible funds for your everyday goals.",
+                                           "history":  [
+                                                           {
+                                                               "date":  "2026-11-04T16:45:33.464Z",
+                                                               "action":  "Application submitted",
+                                                               "actor":  "Isha Patel",
+                                                               "note":  "Application received."
+                                                           },
+                                                           {
+                                                               "date":  "2026-11-06T16:45:33.464Z",
+                                                               "action":  "Approved",
+                                                               "actor":  "Vikram Shah",
+                                                               "note":  "Approved after document and affordability checks."
+                                                           },
+                                                           {
+                                                               "date":  "2026-11-07T16:45:33.464Z",
+                                                               "action":  "Sanctioned",
+                                                               "actor":  "Vikram Shah",
+                                                               "note":  "Sanction letter issued."
+                                                           },
+                                                           {
+                                                               "date":  "2026-11-16T16:45:33.464Z",
+                                                               "action":  "Accepted",
+                                                               "actor":  "Isha Patel",
+                                                               "note":  "Customer accepted the sanctioned terms."
+                                                           }
+                                                       ]
+                                       },
+                                       {
+                                           "id":  "LN-2026-0814",
+                                           "fee":  0.5,
+                                           "propertyValue":  1200000,
+                                           "owner":  "demo-rohan",
+                                           "product":  "Home Renovation Loan",
+                                           "category":  "Home Loan",
+                                           "amount":  750000,
+                                           "tenure":  96,
+                                           "rate":  8.9,
+                                           "stage":  "Disbursed",
+                                           "date":  "2026-04-17T16:45:33.464Z",
+                                           "updated":  "2026-04-22T16:45:33.464Z",
+                                           "income":  105000,
+                                           "obligations":  8000,
+                                           "score":  762,
+                                           "employment":  "Salaried",
+                                           "employer":  "Northstar Services",
+                                           "outstanding":  717077,
+                                           "emi":  10949,
+                                           "due":  "2026-11-06T16:45:33.464Z",
+                                           "autopay":  false,
+                                           "priority":  "Normal",
+                                           "officer":  "Ananya Sharma",
+                                           "recommended":  750000,
+                                           "purpose":  "Give your space a fresh beginning.",
+                                           "history":  [
+                                                           {
+                                                               "date":  "2026-04-17T16:45:33.464Z",
+                                                               "action":  "Application submitted",
+                                                               "actor":  "Rohan Desai",
+                                                               "note":  "Application received."
+                                                           },
+                                                           {
+                                                               "date":  "2026-04-19T16:45:33.464Z",
+                                                               "action":  "Approved",
+                                                               "actor":  "Vikram Shah",
+                                                               "note":  "Approved after document and affordability checks."
+                                                           },
+                                                           {
+                                                               "date":  "2026-04-20T16:45:33.464Z",
+                                                               "action":  "Sanctioned",
+                                                               "actor":  "Vikram Shah",
+                                                               "note":  "Sanction letter issued."
+                                                           },
+                                                           {
+                                                               "date":  "2026-04-21T16:45:33.464Z",
+                                                               "action":  "Accepted",
+                                                               "actor":  "Rohan Desai",
+                                                               "note":  "Customer accepted the sanctioned terms."
+                                                           },
+                                                           {
+                                                               "date":  "2026-04-22T16:45:33.464Z",
+                                                               "action":  "Disbursed",
+                                                               "actor":  "Devika Rao",
+                                                               "note":  "Sample bank disbursement recorded."
+                                                           }
+                                                       ]
+                                       },
+                                       {
+                                           "id":  "LN-2026-0782",
+                                           "fee":  1,
+                                           "propertyValue":  0,
+                                           "owner":  "demo-isha",
+                                           "product":  "Credit Card Personal Loan",
+                                           "category":  "Credit Card Loan",
+                                           "amount":  320000,
+                                           "tenure":  48,
+                                           "rate":  12.5,
+                                           "stage":  "Disbursed",
+                                           "date":  "2026-03-23T16:45:33.464Z",
+                                           "updated":  "2026-03-28T16:45:33.464Z",
+                                           "income":  105000,
+                                           "obligations":  8000,
+                                           "score":  762,
+                                           "employment":  "Salaried",
+                                           "employer":  "Northstar Services",
+                                           "outstanding":  288143,
+                                           "emi":  8506,
+                                           "due":  "2026-11-21T16:45:33.464Z",
+                                           "autopay":  false,
+                                           "priority":  "Normal",
+                                           "officer":  "Ananya Sharma",
+                                           "recommended":  320000,
+                                           "purpose":  "Flexible funds for your everyday goals.",
+                                           "history":  [
+                                                           {
+                                                               "date":  "2026-03-23T16:45:33.464Z",
+                                                               "action":  "Application submitted",
+                                                               "actor":  "Isha Patel",
+                                                               "note":  "Application received."
+                                                           },
+                                                           {
+                                                               "date":  "2026-03-25T16:45:33.464Z",
+                                                               "action":  "Approved",
+                                                               "actor":  "Vikram Shah",
+                                                               "note":  "Approved after document and affordability checks."
+                                                           },
+                                                           {
+                                                               "date":  "2026-03-26T16:45:33.464Z",
+                                                               "action":  "Sanctioned",
+                                                               "actor":  "Vikram Shah",
+                                                               "note":  "Sanction letter issued."
+                                                           },
+                                                           {
+                                                               "date":  "2026-03-27T16:45:33.464Z",
+                                                               "action":  "Accepted",
+                                                               "actor":  "Isha Patel",
+                                                               "note":  "Customer accepted the sanctioned terms."
+                                                           },
+                                                           {
+                                                               "date":  "2026-03-28T16:45:33.464Z",
+                                                               "action":  "Disbursed",
+                                                               "actor":  "Devika Rao",
+                                                               "note":  "Sample bank disbursement recorded."
+                                                           }
+                                                       ]
+                                       }
+                                   ]
+}
