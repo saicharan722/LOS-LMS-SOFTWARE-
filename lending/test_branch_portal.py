@@ -355,6 +355,24 @@ class BranchPortalTests(TestCase):
             "Hyderabad",
         )
 
+    @patch("lending.authentication.access.default_branch", return_value="")
+    def test_branch_manager_registration_does_not_require_active_branch(
+        self, _default_branch
+    ):
+        response = self.api.post(
+            "/api/v1/auth/register/",
+            {
+                "name": "Unassigned Branch Manager",
+                "email": "unassigned-manager@example.test",
+                "password": "Violet!Harbor2026x",
+                "confirm_password": "Violet!Harbor2026x",
+                "role": "branch_manager",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["data"]["me"]["branch"], "")
+
     def test_unassigned_branch_manager_is_repaired_on_first_branch_request(self):
         self.role("Branch Manager")
         workspace = Workspace.objects.filter(demo=True).first()

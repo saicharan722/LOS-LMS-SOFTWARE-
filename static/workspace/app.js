@@ -118,6 +118,30 @@ async function loadFinanceAuditData() {
   }
 }
 let loadingAdvanceEMI = false;
+let loadingCustomerEMI = false;
+async function loadCustomerEMIData() {
+  if (
+    loadingCustomerEMI ||
+    S.page !== "Payments" ||
+    S.data?.role !== "Customer" ||
+    isCustomerDemoPreview()
+  )
+    return;
+  loadingCustomerEMI = true;
+  try {
+    const [schedule, history] = await Promise.all([
+      api("/api/customer/emi-schedule/"),
+      api("/api/customer/payment-history/"),
+    ]);
+    S.customerEMISchedules = schedule.results || [];
+    S.customerEMIPayments = history.results || [];
+    if (S.page === "Payments") render();
+  } catch (error) {
+    toast("EMI repayment data: " + error.message, true);
+  } finally {
+    loadingCustomerEMI = false;
+  }
+}
 function demoDate(daysFromToday) {
   const date = new Date();
   date.setDate(date.getDate() + daysFromToday);
@@ -427,24 +451,37 @@ async function loadWorkflowDisbursements() {
     if (role === "Finance Manager") {
       const ready = await api("finance/disbursements/ready/");
       S.financeDisbursements = ready.results || [];
-      if (S.data?.demo && S.page === "Loan Disbursement Payment") {
+      if (
+        S.data?.demoDisbursementPaymentsEnabled &&
+        S.page === "Loan Disbursement Payment"
+      ) {
         const query = new URLSearchParams(
           Object.entries(S.financeDemoFilters || {}).filter(([, value]) => value),
         );
-        const [demoCases, demoPayments, demoHistory] = await Promise.all([
+        const [demoCases, demoPayments, demoHistory, centralAccounts] = await Promise.all([
           api("finance/demo-disbursements/"),
           api("finance/demo-payments/?" + query.toString()),
           api("finance/demo-disbursement-history/"),
+          api("finance/demo-central-accounts/"),
         ]);
         S.financeDemoDisbursements = demoCases.results || [];
         S.financeDemoPayments = demoPayments.results || [];
         S.financeDemoMetrics = demoPayments.metrics || {};
         S.financeDemoHistory = demoHistory.results || [];
+        S.financeDemoCentralAccounts = centralAccounts.results || [];
       }
     } else {
       const cases = await api("branch/disbursements/cases/");
       S.branchDisbursementCases = cases.results || [];
       S.adminDisbursementCases = (cases.results || []).filter((item) => item.status === "awaiting_head_office");
+      if (
+        S.data?.demoDisbursementPaymentsEnabled &&
+        S.page === "Administration" &&
+        ["Administrator", "Super Administrator", "System Administrator"].includes(role)
+      ) {
+        const centralAccounts = await api("finance/demo-central-accounts/");
+        S.financeDemoCentralAccounts = centralAccounts.results || [];
+      }
     }
     render();
   } catch (error) {
@@ -625,6 +662,7 @@ function go() {
   loadWorkflowDisbursements();
   loadFinanceAuditData();
   loadCustomerAdvanceEMIData();
+  loadCustomerEMIData();
   loadClosureData();
   loadBranchDirectory();
   window.scrollTo(0, 0);
@@ -655,10 +693,12 @@ window.addEventListener("lendora:update", () => {
   loadWorkflowDisbursements();
   loadFinanceAuditData();
   loadCustomerAdvanceEMIData();
+  loadCustomerEMIData();
   loadClosureData();
   loadBranchDirectory();
 });
 window.addEventListener("lendora:sales-update", loadSalesData);
+window.addEventListener("lendora:render", render);
 window.addEventListener("lendora:signedout", () => {
   closeModal();
   const roleRoutes = {
@@ -1182,6 +1222,7 @@ async function start() {
       render();
       loadFinanceAuditData();
       loadCustomerAdvanceEMIData();
+      loadCustomerEMIData();
       loadClosureData();
     } else {
       signInPage();
@@ -1203,6 +1244,7 @@ async function start() {
     if (!allowed(S.page)) S.page = "Dashboard";
     render();
     loadCustomerAdvanceEMIData();
+    loadCustomerEMIData();
     loadClosureData();
   } catch (err) {
     signInPage();

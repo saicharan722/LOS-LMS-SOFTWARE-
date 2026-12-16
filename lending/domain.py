@@ -11,7 +11,6 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
 from .models import Workspace, PrivateDocument, AuditEvent, SalesLead
 
 ROLES = (
@@ -205,31 +204,50 @@ def scope(workspace, actor):
 
 
 def sales_application_access(workspace, actor, employee, application, profiles):
-    owner_profile = next(
+    if application.get("salesOfficer") == actor:
+        return True
+
+    lead_id = str(application.get("salesLeadId") or "")
+    lead_queryset = SalesLead.objects.filter(workspace=workspace)
+    origin_lead = None
+    if lead_id.isdigit():
+        origin_lead = lead_queryset.filter(pk=int(lead_id)).first()
+    if not origin_lead:
+        origin_lead = lead_queryset.filter(
+            application_reference=application["id"]
+        ).first()
+    sales_branch = str(employee.get("branch") or "").strip().casefold()
+    application_branch = str(application.get("branch") or "").strip().casefold()
+    if sales_branch and application_branch == sales_branch:
+        return True
+
+    if not origin_lead:
+        owner_profile = next(
+            (
+                person
+                for person in profiles
+                if person.get("id") == application.get("owner")
+            ),
+            {},
+        )
+        customer_branch = str(owner_profile.get("branch") or "").strip().casefold()
+        return bool(
+            sales_branch and customer_branch and customer_branch == sales_branch
+        )
+
+    if origin_lead.sales_officer == actor:
+        return True
+
+    origin_profile = next(
         (
             person
             for person in profiles
-            if person.get("id") == application.get("owner")
+            if person.get("id") == origin_lead.sales_officer
         ),
         {},
     )
-    application_branch = str(
-        application.get("branch") or owner_profile.get("branch") or ""
-    ).strip().casefold()
-    sales_branch = str(employee.get("branch") or "").strip().casefold()
-    lead_match = Q(application_reference=application["id"])
-    lead_id = str(application.get("salesLeadId") or "")
-    if lead_id.isdigit():
-        lead_match |= Q(pk=int(lead_id))
-    origin_lead_assigned = SalesLead.objects.filter(
-        workspace=workspace,
-        sales_officer=actor,
-    ).filter(lead_match).exists()
-    return (
-        application.get("salesOfficer") == actor
-        or origin_lead_assigned
-        or (application_branch and sales_branch and application_branch == sales_branch)
-    )
+    origin_branch = str(origin_profile.get("branch") or "").strip().casefold()
+    return bool(sales_branch and origin_branch and sales_branch == origin_branch)
 
 
 def identity(request, create=False):

@@ -10,20 +10,54 @@ import re
 from datetime import datetime
 from urllib.request import Request, urlopen
 from urllib.error import URLError
+from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 from django.http import JsonResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 from .domain import DomainError, identity, require, ref, now, digest, string
-from .models import Workspace, PaymentOrder, AuditEvent
+from .models import Workspace, PaymentOrder, AuditEvent, RazorpayWebhookEvent
 
 
-def configured():
+def razorpay_setting(name):
+    value = os.environ.get(name)
+    if value is None:
+        value = getattr(settings, name, "")
+    return str(value or "").strip()
+
+
+def provider_credentials_configured():
     return all(
-        os.environ.get(k)
-        for k in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET")
+        razorpay_setting(name)
+        for name in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET")
     )
+
+
+def demo_checkout_configured():
+    return (
+        razorpay_setting("RAZORPAY_MODE").lower() == "test"
+        and razorpay_setting("RAZORPAY_KEY_ID").startswith("rzp_test_")
+        and bool(razorpay_setting("RAZORPAY_KEY_SECRET"))
+    )
+
+
+def configured(workspace=None):
+    if workspace is not None and workspace.demo:
+        return demo_checkout_configured()
+    mode = razorpay_setting("RAZORPAY_MODE").lower() or "test"
+    key_id = razorpay_setting("RAZORPAY_KEY_ID")
+    key_secret = razorpay_setting("RAZORPAY_KEY_SECRET")
+    if mode == "test":
+        return key_id.startswith("rzp_test_") and bool(key_secret)
+    if mode == "live":
+        return (
+            key_id.startswith("rzp_live_")
+            and bool(key_secret)
+            and bool(razorpay_setting("RAZORPAY_WEBHOOK_SECRET"))
+        )
+    return False
 
 
 def signed(raw, signature, secret):
@@ -37,10 +71,12 @@ def signed(raw, signature, secret):
 
 
 def provider(path, body=None):
-    require(configured(), "Online checkout is not configured.", 503)
+    require(provider_credentials_configured(), "Online checkout is not configured.", 503)
     token = base64.b64encode(
         (
-            os.environ["RAZORPAY_KEY_ID"] + ":" + os.environ["RAZORPAY_KEY_SECRET"]
+            razorpay_setting("RAZORPAY_KEY_ID")
+            + ":"
+            + razorpay_setting("RAZORPAY_KEY_SECRET")
         ).encode()
     ).decode()
     req = Request(
@@ -64,9 +100,16 @@ def create_order(request, b):
     w = Workspace.objects.select_for_update().get(pk=wid)
     p = next((p for p in w.data["profiles"] if p["id"] == actor), None)
     require(
-        not w.demo and p and p["role"] == "Customer" and p["active"],
-        "Checkout requires a private customer account.",
+        p and p["role"] == "Customer" and p["active"],
+        "Checkout requires an active customer account.",
         403,
+    )
+    require(
+        configured(w),
+        "Demo checkout requires Razorpay test credentials; live payments are disabled in demo workspaces."
+        if w.demo
+        else "Online checkout is not configured.",
+        503,
     )
     a = next(
         (
@@ -120,7 +163,7 @@ def create_order(request, b):
         "order": order.id,
         "amount": order.amount * 100,
         "currency": "INR",
-        "key": os.environ["RAZORPAY_KEY_ID"],
+        "key": razorpay_setting("RAZORPAY_KEY_ID"),
     }
 
 
@@ -128,10 +171,15 @@ def create_order(request, b):
 def settle(paid):
     from .advance_emi import settle_auto_payment_if_present
     from .rest.closure import settle_foreclosure_payment_if_present
+    from .rest.customer_emi import settle_regular_emi_payment_if_present
 
     foreclosure_result = settle_foreclosure_payment_if_present(paid)
     if foreclosure_result is not None:
         return foreclosure_result
+
+    regular_emi_result = settle_regular_emi_payment_if_present(paid)
+    if regular_emi_result is not None:
+        return regular_emi_result
 
     advance_result = settle_auto_payment_if_present(paid)
     if advance_result is not None:
@@ -196,7 +244,8 @@ def settle(paid):
             dueDate=o.due,
             postedAt=now(),
             balanceAfter=a["outstanding"],
-            method="Razorpay · " + string(paid.get("method", "online"), 30),
+            method=("Razorpay Test · " if w.demo else "Razorpay · ")
+            + string(paid.get("method", "online"), 30),
             status="Successful",
         ),
     )
@@ -205,8 +254,12 @@ def settle(paid):
         dict(
             id=ref("NT"),
             owner=o.owner,
-            title="Payment received",
-            text=f"Receipt {receipt} is available in payment history.",
+            title="DEMO payment received" if w.demo else "Payment received",
+            text=(
+                f"Razorpay test payment recorded. No real funds were moved. Receipt {receipt} is in payment history."
+                if w.demo
+                else f"Receipt {receipt} is available in payment history."
+            ),
             date=now(),
             read=False,
             page="EMI & payments",
@@ -216,12 +269,17 @@ def settle(paid):
         0,
         dict(
             id=ref("AUD"),
-            actor="Payment gateway",
-            role="Administrator",
-            action="Payment captured",
+            actor="Razorpay Test Gateway" if w.demo else "Payment gateway",
+            role="Payment gateway (DEMO)" if w.demo else "Administrator",
+            action="DEMO test payment captured" if w.demo else "Payment captured",
             target=receipt,
             date=now(),
-            detail="Verified provider capture " + string(paid["id"], 80),
+            detail=(
+                "Verified Razorpay test-mode capture; no real funds moved. "
+                if w.demo
+                else "Verified provider capture "
+            )
+            + string(paid["id"], 80),
         ),
     )
     o.state = "captured"
@@ -231,13 +289,20 @@ def settle(paid):
     w.save(update_fields=["data"])
     AuditEvent.objects.create(
         workspace=w,
-        actor="razorpay",
-        action="payment_captured",
+        actor="razorpay_test" if w.demo else "razorpay",
+        action="demo_test_payment_captured" if w.demo else "payment_captured",
         target=receipt,
         before_hash=before,
         after_hash=digest(d),
     )
-    return {"reference": receipt, "message": "Payment confirmed."}
+    return {
+        "reference": receipt,
+        "message": (
+            "Razorpay test payment verified in DEMO mode. No real funds were moved."
+            if w.demo
+            else "Payment confirmed."
+        ),
+    }
 
 
 @never_cache
@@ -246,7 +311,6 @@ def checkout(request):
     if request.method == "GET":
         return JsonResponse({"enabled": configured()})
     try:
-        require(configured(), "Online checkout is not configured.", 503)
         require(request.content_type == "application/json", "Expected JSON.", 415)
         b = json.loads(request.body)
         if b.get("action") == "order":
@@ -257,13 +321,20 @@ def checkout(request):
             id=b.get("razorpay_order_id"), owner=actor, workspace_id=wid
         ).first()
         require(o, "Order not found.", 404)
+        require(
+            configured(o.workspace),
+            "Demo checkout requires Razorpay test credentials; live payments are disabled in demo workspaces."
+            if o.workspace.demo
+            else "Online checkout is not configured.",
+            503,
+        )
         pid = string(b.get("razorpay_payment_id"), 80)
         require(
             re.fullmatch(r"pay_[A-Za-z0-9]+", pid)
             and signed(
                 (o.id + "|" + pid).encode(),
                 b.get("razorpay_signature"),
-                os.environ.get("RAZORPAY_KEY_SECRET"),
+                razorpay_setting("RAZORPAY_KEY_SECRET"),
             ),
             "Payment signature verification failed.",
         )
@@ -283,43 +354,97 @@ def checkout(request):
 @csrf_exempt
 @require_POST
 def webhook(request):
+    webhook_event = None
     try:
         require(len(request.body) < 150000, "Payload too large.", 413)
+        event = json.loads(request.body)
+        event_name = str(event.get("event", ""))[:80]
+        webhook_secret = (
+            os.environ.get("RAZORPAYX_WEBHOOK_SECRET")
+            if event_name.startswith("payout.")
+            else razorpay_setting("RAZORPAY_WEBHOOK_SECRET")
+        )
         require(
             signed(
                 request.body,
                 request.headers.get("X-Razorpay-Signature", ""),
-                os.environ.get("RAZORPAY_WEBHOOK_SECRET"),
+                webhook_secret,
             ),
             "Invalid webhook signature.",
             401,
         )
-        event = json.loads(request.body)
-        if event.get("event") == "payment.captured":
+        body_sha256 = hashlib.sha256(request.body).hexdigest()
+        payload_reference = ""
+        for entity_name in ("payment", "payout", "refund", "order"):
+            payload_reference = str(
+                event.get("payload", {})
+                .get(entity_name, {})
+                .get("entity", {})
+                .get("id", "")
+            ).strip()
+            if payload_reference:
+                break
+        event_id = str(event.get("id", "")).strip() or "sha256:" + body_sha256
+        webhook_event, created = RazorpayWebhookEvent.objects.get_or_create(
+            event_id=event_id[:128],
+            defaults={
+                "event_name": event_name,
+                "payload_reference": payload_reference[:100],
+                "body_sha256": body_sha256,
+            },
+        )
+        if not created and webhook_event.processing_status in ("processed", "duplicate"):
+            return JsonResponse({"received": True, "duplicate": True})
+        if webhook_event.processing_status == "failed":
+            webhook_event.processing_status = "received"
+            webhook_event.error_message = ""
+            webhook_event.save(update_fields=["processing_status", "error_message"])
+        if event_name == "payment.captured":
             paid = event["payload"]["payment"]["entity"]
             from .rest.closure import settle_foreclosure_payment_if_present
 
             if settle_foreclosure_payment_if_present(paid) is None:
                 settle(paid)
-        elif event.get("event") == "payment.failed":
+        elif event_name == "payment.failed":
             from .advance_emi import fail_auto_payment_if_present
 
-            fail_auto_payment_if_present(event["payload"]["payment"]["entity"])
-        elif event.get("event") in ("refund.created", "refund.processed", "refund.failed"):
+            payment_entity = event["payload"]["payment"]["entity"]
+            result = fail_auto_payment_if_present(payment_entity)
+            if result is None:
+                from .rest.customer_emi import record_regular_emi_failure
+
+                record_regular_emi_failure(payment_entity)
+        elif event_name.startswith("payout."):
+            entity = event.get("payload", {}).get("payout", {}).get("entity", {})
+            from .rest.dealer_disbursements import record_verified_payout_webhook
+
+            record_verified_payout_webhook(event_name, entity)
+        elif event_name in ("refund.created", "refund.processed", "refund.failed"):
             from .advance_emi import record_refund_event
 
             state = {
                 "refund.created": "initiated",
                 "refund.processed": "processed",
                 "refund.failed": "failed",
-            }[event["event"]]
+            }[event_name]
             record_refund_event(event["payload"]["refund"]["entity"], state)
-        elif event.get("event") == "payment.reversed":
+        elif event_name == "payment.reversed":
             from .advance_emi import reverse_auto_payment_if_present
 
             reverse_auto_payment_if_present(event["payload"]["payment"]["entity"])
+        webhook_event.processing_status = "processed"
+        webhook_event.processed_at = timezone.now()
+        webhook_event.save(update_fields=["processing_status", "processed_at"])
         return JsonResponse({"received": True})
     except DomainError as e:
+        if webhook_event is not None:
+            webhook_event.processing_status = "failed"
+            webhook_event.error_message = str(e)[:200]
+            webhook_event.save(update_fields=["processing_status", "error_message"])
         return JsonResponse({"error": str(e)}, status=e.status)
     except (ValueError, KeyError, TypeError):
+        if webhook_event is not None:
+            webhook_event.processing_status = "failed"
+            webhook_event.error_message = "Invalid event."
+            webhook_event.save(update_fields=["processing_status", "error_message"])
         return JsonResponse({"error": "Invalid event."}, status=400)

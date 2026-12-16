@@ -99,7 +99,9 @@ from .disbursements import (
 from .demo_disbursements import (
     DemoBeneficiaryCreate,
     DemoBeneficiaryVerify,
+    DemoCentralBankAccounts,
     DemoDisbursementQueue,
+    DemoPaymentApprove,
     DemoPaymentExecute,
     DemoPaymentHistory,
     DemoPaymentList,
@@ -166,6 +168,13 @@ from .application_otp import (
     ApplicationVerificationStatus,
 )
 from .pan import PanCheck, PanVerify, PanDuplicateReviews, PanDuplicateReviewDetail
+from .dealer_disbursements import (
+    DealerDisbursementDetails,
+    DealerBankDetailsSave,
+    DealerBankDetailsVerify,
+    DealerDisbursementConfirm,
+    DealerDisbursementHistory,
+)
 
 urlpatterns = [
     path("otp/verification-status/", ContactVerification.as_view()),
@@ -274,7 +283,13 @@ urlpatterns = [
     path("branch/sales-performance/", BranchSales.as_view()),
     path("branch/disbursements/", BranchDisbursements.as_view()),
     path("finance/disbursements/ready/", FinanceDisbursementReady.as_view()),
+    path("finance/dealer-disbursements/history/", DealerDisbursementHistory.as_view()),
+    path("finance/dealer-disbursements/<int:case_id>/", DealerDisbursementDetails.as_view()),
+    path("finance/dealer-disbursements/<int:case_id>/bank-details/", DealerBankDetailsSave.as_view()),
+    path("finance/dealer-disbursements/<int:case_id>/bank-details/verify/", DealerBankDetailsVerify.as_view()),
+    path("finance/dealer-disbursements/<int:case_id>/confirm/", DealerDisbursementConfirm.as_view()),
     path("finance/disbursements/<int:case_id>/<str:operation>/", BranchDisbursementAction.as_view()),
+    path("finance/demo-central-accounts/", DemoCentralBankAccounts.as_view()),
     path("finance/demo-disbursements/", DemoDisbursementQueue.as_view()),
     path("finance/demo-disbursements/<int:case_id>/", DemoDisbursementQueue.as_view()),
     path("finance/demo-disbursements/<int:case_id>/beneficiary/", DemoBeneficiaryCreate.as_view()),
@@ -285,6 +300,7 @@ urlpatterns = [
     path("finance/demo-payments/<int:payment_id>/receipt/", DemoPaymentReceipt.as_view()),
     path("finance/demo-payments/<int:payment_id>/retry/", DemoPaymentRetry.as_view()),
     path("finance/demo-payments/<int:payment_id>/refresh/", DemoPaymentRefresh.as_view()),
+    path("finance/demo-payments/<int:payment_id>/approve/", DemoPaymentApprove.as_view()),
     path("finance/demo-disbursement-history/", DemoPaymentHistory.as_view()),
     path("finance/demo-disbursement-history/<int:payment_id>/", DemoPaymentHistory.as_view()),
     path("finance-audit/registrations/", FinanceAuditRegistrationSubmit.as_view()),

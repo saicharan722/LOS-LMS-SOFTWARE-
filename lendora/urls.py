@@ -46,6 +46,13 @@ from lending.rest.closure import (
     CustomerRepaymentSchedulePDF,
 )
 from lending.rest.pan import PanCheck, PanVerify
+from lending.rest.customer_emi import (
+    CustomerEMICreateOrder,
+    CustomerEMIRecordFailure,
+    CustomerEMIVerify,
+    CustomerEMIPaymentHistory,
+    CustomerEMIReceipt,
+)
 
 urlpatterns = [
     path("", views.index, name="dashboard"),
@@ -116,6 +123,18 @@ urlpatterns = [
     path(
         "api/lms/customer/accounts/<str:account_number>/repayment-schedule/pdf/",
         CustomerRepaymentSchedulePDF.as_view(),
+    ),
+    path("api/customer/emi-schedule/", CustomerRepaymentSchedules.as_view()),
+    path("api/customer/payment-history/", CustomerEMIPaymentHistory.as_view()),
+    path(
+        "api/payments/emi/create-order/",
+        CustomerEMICreateOrder.as_view(),
+    ),
+    path("api/payments/emi/verify/", CustomerEMIVerify.as_view()),
+    path("api/payments/emi/failed/", CustomerEMIRecordFailure.as_view()),
+    path(
+        "api/payments/emi/receipt/<int:payment_id>/",
+        CustomerEMIReceipt.as_view(),
     ),
     path("api/documents/verify/<str:token>/", SanctionLetterVerify.as_view()),
     path("api/lms/loan-closure/certificates/", LoanClosureHistory.as_view()),

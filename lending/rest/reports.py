@@ -263,6 +263,17 @@ class Reports(Resource):
                 ["Method", p["method"]],
                 ["Status", p["status"]],
             ]
+            if d["demo"]:
+                title = "DEMO payment receipt"
+                payment_mode = (
+                    "RAZORPAY TEST"
+                    if str(p.get("method", "")).startswith("Razorpay Test")
+                    else "SAMPLE WORKSPACE"
+                )
+                rows.insert(
+                    1,
+                    ["Payment mode", payment_mode + " - no real funds moved"],
+                )
         elif kind == "sanction":
             require(
                 app

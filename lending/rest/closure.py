@@ -91,6 +91,14 @@ def customer_document_identity(request):
 def customer_schedule_rows(account):
     today = timezone.localdate()
     rows = []
+    reserved_installment_ids = set(
+        AutoPaymentAllocation.objects.filter(
+            installment__account=account,
+            allocation_status="reserved",
+            payment__payment_type="regular",
+            payment__status="pending",
+        ).values_list("installment_id", flat=True)
+    )
     for item in account.schedule.all().order_by("installment_number"):
         bounced = AutoPaymentAllocation.objects.filter(
             installment=item,
@@ -120,6 +128,13 @@ def customer_schedule_rows(account):
                 "closing_principal": str(item.closing_balance),
                 "paid_amount": str(item.paid_amount),
                 "status": status,
+                "late_payment_charges": "0.00",
+                "reserved": item.pk in reserved_installment_ids,
+                "payable": (
+                    account.status in ("active", "overdue")
+                    and item.status in ("due", "partial", "overdue")
+                    and item.paid_amount < item.emi_amount
+                ),
             }
         )
     return rows
@@ -210,6 +225,7 @@ class CustomerRepaymentSchedules(APIView):
             results.append({
                 "account_number": account.account_number,
                 "application_number": account.application.application_number,
+                "customer_name": _profile.get("name", "Customer"),
                 "vehicle": " ".join(
                     part
                     for part in (

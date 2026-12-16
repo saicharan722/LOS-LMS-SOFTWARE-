@@ -299,11 +299,6 @@ def authentication(request, action, b):
                     branch = string(b.get("branch"), 80)
                     if role_code == "branch_manager":
                         branch = access.default_branch(w.data, p.get("branch", ""))
-                        require(
-                            branch,
-                            "Configure an active branch before registering a Branch Manager.",
-                            400,
-                        )
                     p.update(
                         employeeId=string(b.get("employee_id"), 80),
                         institutionCode="POTLA-DEMO-001",

@@ -128,7 +128,8 @@ class AdvanceEMIPaymentTests(TestCase):
         self.environment = patch.dict(
             os.environ,
             {
-                "RAZORPAY_KEY_ID": "test_key",
+                "RAZORPAY_MODE": "test",
+                "RAZORPAY_KEY_ID": "rzp_test_advance_emi",
                 "RAZORPAY_KEY_SECRET": self.provider_secret,
                 "RAZORPAY_WEBHOOK_SECRET": self.webhook_secret,
             },

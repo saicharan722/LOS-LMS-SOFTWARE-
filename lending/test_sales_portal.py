@@ -167,7 +167,15 @@ class SalesPortalTests(TestCase):
             for item in workspace.data["applications"]
             if item["id"] == reference
         )
-        application["salesOfficer"] = "another-sales-officer"
+        origin_profile = dict(
+            sales_profile,
+            id="another-sales-officer",
+            name="Other Sales Officer",
+        )
+        workspace.data["profiles"].append(origin_profile)
+        application["branch"] = "Hyderabad"
+        application["salesOfficer"] = ""
+        application["salesLeadId"] = "999999999"
         workspace.save(update_fields=["data"])
         SalesLead.objects.filter(
             workspace=workspace, application_reference=reference

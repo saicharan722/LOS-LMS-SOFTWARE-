@@ -728,7 +728,8 @@ function payDialog(a) {
       a.emi,
       a.outstanding + Math.round((a.outstanding * a.rate) / 1200),
     ),
-    d = S.data;
+      d = S.data,
+      demoCheckout = d.demo && d.paymentsEnabled;
   modal(
     "Make an EMI payment",
     `<div class="payment-display">${pillIcon("wallet", "blue", 24)}<small>MONTHLY INSTALMENT</small><h3>${money(amount)}</h3><p>${esc(a.product)}</p></div>` +
@@ -738,45 +739,59 @@ function payDialog(a) {
         ["Outstanding principal", money(a.outstanding)],
       ]) +
       note(
-        d.demo
-          ? "Demo payment: the sample ledger updates, but no money is transferred."
-          : d.paymentsEnabled
-            ? "Complete payment in the provider’s secure hosted checkout."
-            : "Live checkout is not configured. Contact your finance team for verified bank-transfer instructions.",
+        demoCheckout
+          ? "DEMO MODE: Razorpay Test Checkout simulates your EMI payment to POTLA. No real money is charged."
+          : d.demo
+            ? "Demo payment: the sample ledger updates, but no money is transferred."
+            : d.paymentsEnabled
+              ? "Complete payment in the provider’s secure hosted checkout."
+              : "Live checkout is not configured. Contact your finance team for verified bank-transfer instructions.",
         "shield-check",
         "warm",
       ) +
-      (d.demo
-        ? form(
-            "pay",
-            check(
-              "confirm",
-              "I confirm the demo instalment payment.",
-              false,
-              true,
-            ),
-            "Confirm payment",
-            "",
-            attr(a.id),
+      (demoCheckout
+        ? actBtn(
+            "checkout",
+            "Open Razorpay Test Checkout",
+            "lock-keyhole",
+            a.id,
+            "btn-navy",
           )
-        : d.paymentsEnabled
-          ? actBtn(
-              "checkout",
-              "Open secure checkout",
-              "lock-keyhole",
-              a.id,
-              "btn-navy",
-            )
-          : " "),
+        : d.demo
+            ? form(
+                "pay",
+                check(
+                  "confirm",
+                  "I confirm the demo instalment payment.",
+                  false,
+                  true,
+                ),
+                "Confirm payment",
+                "",
+                attr(a.id),
+              )
+            : d.paymentsEnabled
+              ? actBtn(
+                  "checkout",
+                  "PROCEED TO PAYMENT",
+                  "lock-keyhole",
+                  a.id,
+                  "btn-navy",
+                )
+              : " "),
     "LOAN SERVICING",
   );
 }
 function receipt(id) {
   const p = byId("payments", id);
   if (!p) return;
+  const demoReceipt = S.data?.demo;
+  const demoReceiptNote = String(p.method || "").startsWith("Razorpay Test")
+    ? "Razorpay Test Mode sample only. No real funds were moved."
+    : "Sample workspace payment only. No real funds were moved.";
   modal(
-    "Payment receipt",
-    `<div class="payment-display success">${pillIcon("circle-check", "mint", 27)}<small>PAYMENT SUCCESSFUL</small><h3>${money(p.amount)}</h3><p>${esc(p.product)}</p></div>` +
+    demoReceipt ? "DEMO payment receipt" : "Payment receipt",
+    `<div class="payment-display success">${pillIcon("circle-check", "mint", 27)}<small>${demoReceipt ? "PAYMENT SUCCESSFUL · DEMO" : "PAYMENT SUCCESSFUL"}</small><h3>${money(p.amount)}</h3><p>${esc(p.product)}</p></div>` +
       facts([
         ["Receipt", p.id],
         ["Account", p.app],
@@ -785,6 +800,9 @@ function receipt(id) {
         ["Principal", money(p.principal)],
         ["Interest", money(p.interest)],
       ]) +
+      (demoReceipt
+        ? note(demoReceiptNote, "flask-conical", "warm")
+        : "") +
       actBtn(
         "receipt-pdf",
         "Download PDF receipt",
@@ -862,6 +880,142 @@ async function ensureRazorpayCheckout() {
       );
     document.head.append(script);
   });
+}
+async function refreshCustomerEMIData() {
+  const [schedule, history] = await Promise.all([
+    api("/api/customer/emi-schedule/"),
+    api("/api/customer/payment-history/"),
+  ]);
+  S.customerEMISchedules = schedule.results || [];
+  S.customerEMIPayments = history.results || [];
+  window.dispatchEvent(new Event("lendora:render"));
+}
+function confirmCustomerEMI(accountNumber, installmentNumber) {
+  const account = (S.customerEMISchedules || []).find(
+    (item) => item.account_number === accountNumber,
+  );
+  const installment = account?.schedule?.find(
+    (item) => Number(item.installment_number) === Number(installmentNumber),
+  );
+  if (!account || !installment?.payable) {
+    toast("This EMI is no longer available for payment. Refresh the schedule.", true);
+    return;
+  }
+  const amount =
+    Number(installment.emi_amount) -
+    Number(installment.paid_amount || 0) +
+    Number(installment.late_payment_charges || 0);
+  modal(
+    "Confirm EMI payment",
+    `<p class="modal-intro">Review the loan account and amount before opening Razorpay Checkout.</p>` +
+      facts([
+        ["Loan account", account.account_number],
+        ["EMI number", `#${installment.installment_number}`],
+        ["Due date", fmtDate(installment.due_date)],
+        ["EMI amount", money(amount)],
+        ["Currency", "INR"],
+      ]) +
+      `<div class="button-row"><button type="button" class="action-btn btn-lightline" data-bs-dismiss="modal">Cancel</button><button type="button" class="action-btn btn-navy" data-act="customer-emi-proceed" data-account="${esc(account.account_number)}" data-installment="${esc(installment.installment_number)}">PROCEED TO PAYMENT${ic("arrow-right", 14)}</button></div>`,
+    "SECURE RAZORPAY TEST CHECKOUT",
+  );
+}
+async function startCustomerEMICheckout(accountNumber, installmentNumber) {
+  try {
+    const idempotencyKey = window.crypto?.randomUUID
+      ? window.crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const order = await api("/api/payments/emi/create-order/", "POST", {
+      account_number: accountNumber,
+      installment_number: Number(installmentNumber),
+      idempotency_key: idempotencyKey,
+    });
+    await ensureRazorpayCheckout();
+    let paymentHandled = false;
+    let paymentFailed = false;
+    const checkout = new window.Razorpay({
+      key: order.key,
+      order_id: order.order_id,
+      amount: order.amount,
+      currency: order.currency,
+      name: "POTLA Finance Solutions",
+      description: `EMI #${order.installment_number} · ${order.loan_account}`,
+      prefill: order.customer,
+      notes: { loan_account: order.loan_account },
+      retry: { enabled: true },
+      theme: { color: "#1b3558" },
+      handler: async (proof) => {
+        paymentHandled = true;
+        try {
+          const result = await api("/api/payments/emi/verify/", "POST", proof);
+          if (result.status === "SUCCESS") {
+            try {
+              await refreshCustomerEMIData();
+            } catch (error) {
+              toast("Payment verified, but the schedule refresh failed: " + error.message, true);
+            }
+            modal(
+              "EMI payment successful",
+              facts([
+                ["Loan account", order.loan_account],
+                ["EMI number", `#${order.installment_number}`],
+                ["Amount paid", money(order.amount / 100)],
+                ["Receipt", result.receipt_number],
+              ]) +
+                `<button type="button" class="action-btn btn-navy" data-act="customer-emi-receipt" data-id="${esc(result.payment_id)}">Download PDF receipt${ic("download", 14)}</button>`,
+              "PAYMENT VERIFIED",
+            );
+          } else {
+            try {
+              await refreshCustomerEMIData();
+            } catch (error) {
+              toast("Payment status is pending and schedule refresh failed: " + error.message, true);
+            }
+            toast(
+              result.message ||
+                "Payment verification is in progress. Check payment history before retrying.",
+            );
+          }
+        } catch (error) {
+          toast(
+            "Payment verification is still in progress. Check payment history before retrying. " +
+              error.message,
+            true,
+          );
+        }
+      },
+      modal: {
+        ondismiss: () => {
+          if (!paymentHandled && !paymentFailed)
+            toast("Payment cancelled. Your EMI is unchanged; you can retry.");
+        },
+      },
+    });
+    checkout.on("payment.failed", async (response) => {
+      paymentFailed = true;
+      const message = response?.error?.description;
+      const failedPaymentId = response?.error?.metadata?.payment_id;
+      if (failedPaymentId) {
+        try {
+          await api("/api/payments/emi/failed/", "POST", {
+            razorpay_order_id: order.order_id,
+            razorpay_payment_id: failedPaymentId,
+          });
+          await refreshCustomerEMIData();
+        } catch (error) {
+          toast("Could not record the failed attempt: " + error.message, true);
+        }
+      }
+      toast(
+        message
+          ? "Payment failed: " + message
+          : "Payment failed. Your EMI is unchanged; you can retry.",
+        true,
+      );
+    });
+    checkout.open();
+  } catch (error) {
+    toast(error.message, true);
+  }
 }
 function schedule(id) {
   const a = byId("applications", id);
@@ -1425,8 +1579,10 @@ export async function action(name, id = "", el = null) {
       const c=x.case;
       const details=facts([["Application",x.application_reference],["Customer",x.customer],["Branch",x.branch],["Approved amount",money(x.approved_amount)],["Finance status",c.status.replaceAll("_"," ")],["Branch approval reference",c.approval_reference||"Not recorded"]]);
       if(c.status==="approved"||c.status==="processing"){
-        const label=c.status==="processing"?"Check recorded transfer":"Execute disbursement";
-        modal("Finance disbursement",details+note("Branch Manager approval is recorded. Finance can now execute the payment. The loan account will activate only after verified provider confirmation.","shield-check")+actBtn("finance-disbursement-execute",label,"landmark",c.id,"btn-navy"),"FINANCE EXECUTION",true);return;
+        const centralAccounts = await api("finance/demo-central-accounts/");
+        S.financeDemoCentralAccounts = centralAccounts.results || [];
+        await openDemoDisbursement(c.id);
+        return;
       }
       const message=c.status==="ready_for_branch"||c.status==="awaiting_head_office"
         ?"Finance verification is complete. Waiting for the required Branch Manager approval."
@@ -1439,6 +1595,14 @@ export async function action(name, id = "", el = null) {
   if (name === "demo-disbursement-process") {
     demoPaymentRetryId = "";
     await openDemoDisbursement(id);
+    return;
+  }
+  if (name === "demo-central-account-edit") {
+    openDemoCentralAccount(id);
+    return;
+  }
+  if (name === "demo-central-account-new") {
+    openDemoCentralAccount();
     return;
   }
   if (name === "demo-disbursement-change-beneficiary") {
@@ -1471,6 +1635,16 @@ export async function action(name, id = "", el = null) {
       "finance/demo-payments/" + encodeURIComponent(id) + "/refresh/",
       "POST",
       {},
+    );
+    showDemoPaymentResult(result.payment);
+    window.dispatchEvent(new Event("lendora:update"));
+    return;
+  }
+  if (name === "demo-payment-approve") {
+    const result = await api(
+      "finance/demo-payments/" + encodeURIComponent(id) + "/approve/",
+      "POST",
+      { remarks: "Authorized by a different Finance Manager in the demo workflow." },
     );
     showDemoPaymentResult(result.payment);
     window.dispatchEvent(new Event("lendora:update"));
@@ -1516,7 +1690,9 @@ export async function action(name, id = "", el = null) {
         ["Transaction reference", payment.transaction_reference],
         ["Processed by", payment.processed_by_name],
         ["Payment date", fmtDate(payment.payment_date, true)],
-        ["Mode", "DEMO / SANDBOX"],
+        ["Payment rail", payment.payment_mode],
+        ["Charges", money(payment.transaction_charges)],
+        ["Simulated UTR", payment.simulated_utr_reference || "—"],
       ]) +
         note("Simulated payment only. No funds were transferred.", "shield-check"),
       "DEMO HISTORY",
@@ -1534,6 +1710,20 @@ export async function action(name, id = "", el = null) {
     modal("Disbursement "+x.application_reference,facts([["Provider transactions",txSummary],["Customer",a.customer||x.owner],["Customer ID",a.customer_id||x.owner_id],["Mobile / email",[a.mobile,a.email].filter(Boolean).join(" / ")||"Not recorded"],["Address",a.address||"Not recorded"],["KYC / PAN / Aadhaar",[a.kyc_status,a.pan_status,a.aadhaar_status].join(" / ")],["Vehicle",[v.manufacturer,v.model,v.variant].filter(Boolean).join(" ")],["On-road price",money(v.on_road_price)],["Dealer",v.dealer||"Not assigned"],["Dealer verified",v.dealer_status||"Not recorded"],["Dealer bank verified",v.dealer_bank_verified?"Yes":"No"],["Requested / approved",money(a.requested_amount)+" / "+money(x.approved_amount)],["Down payment",money(a.down_payment)],["Rate / term",(a.interest_rate||"-")+" / "+(a.tenure_months||"-")+" months"],["Finance Manager verification",x.finance_verified_at?(x.finance_verified_by_name||x.finance_verified_by)+" / "+fmtDate(x.finance_verified_at,true):"No"],["Finance remarks",x.finance_remarks||"-"],["Final amount",money(x.final_disbursement_amount)]])+controls+heading("Approval history")+history(x.history||[]),"BRANCH DISBURSEMENT",true);return;
   }
   if(name==="disbursement-reject"||name==="disbursement-hold"){const op=name.endsWith("reject")?"reject":"hold";modal(op==="reject"?"Reject disbursement":"Hold disbursement",form("branch-disbursement-"+op,field("Reason",textarea("remarks","",5,4)),op==="reject"?"Reject":"Place on hold","",attr(id)),"BRANCH DISBURSEMENT");return;}
+  if(name==="dealer-bank-details-edit"){
+    await openDealerDisbursement(id, true);
+    return;
+  }
+  if(name==="dealer-bank-details-verify"){
+    await openDemoDisbursement(id);
+    window.dispatchEvent(new Event("lendora:update"));
+    return;
+  }
+  if(name==="dealer-disbursement-confirm"){
+    await openDemoDisbursement(id);
+    window.dispatchEvent(new Event("lendora:update"));
+    return;
+  }
   if(name==="finance-disbursement-execute"){
     try{
       const result=await api("finance/disbursements/"+encodeURIComponent(id)+"/execute/","POST",{});
@@ -2187,6 +2377,26 @@ export async function action(name, id = "", el = null) {
     toast("Your " + fmt.toUpperCase() + " download is ready.");
     return;
   }
+  if (name === "customer-emi-confirm") {
+    confirmCustomerEMI(el?.dataset.account || "", el?.dataset.installment || "");
+    return;
+  }
+  if (name === "customer-emi-proceed") {
+    closeModal();
+    await startCustomerEMICheckout(
+      el?.dataset.account || "",
+      el?.dataset.installment || "",
+    );
+    return;
+  }
+  if (name === "customer-emi-receipt") {
+    await download(
+      `/api/payments/emi/receipt/${encodeURIComponent(id)}/`,
+      `POTLA-EMI-Receipt-${encodeURIComponent(id)}.pdf`,
+    );
+    toast("Your EMI payment receipt is ready.");
+    return;
+  }
   if (name === "checkout") {
     const a = byId("applications", id);
     const order = await api("checkout/", "POST", {
@@ -2195,16 +2405,25 @@ export async function action(name, id = "", el = null) {
       due: a.due,
     });
     await ensureRazorpayCheckout();
-    new window.Razorpay({
+    let paymentHandled = false;
+    let paymentFailed = false;
+    const checkout = new window.Razorpay({
       key: order.key,
       order_id: order.order,
       amount: order.amount,
-      currency: "INR",
-      name: "Potla LOS & LMS",
-      description: "EMI · " + id,
-      prefill: { name: d.me.name, email: d.me.email },
+      currency: order.currency,
+      name: "POTLA Finance Solutions",
+      description: (d.demo ? "DEMO TEST · " : "") + "EMI Payment · " + id,
+      prefill: {
+        name: d.me.name,
+        email: d.me.email,
+        contact: d.me.mobile || "",
+      },
+      notes: { loan_account: id },
+      retry: { enabled: true },
       theme: { color: "#1b3558" },
       handler: async (proof) => {
+        paymentHandled = true;
         try {
           const r = await api("checkout/", "POST", {
             action: "verify",
@@ -2216,7 +2435,24 @@ export async function action(name, id = "", el = null) {
           toast(e.message, true);
         }
       },
-    }).open();
+      modal: {
+        ondismiss: () => {
+          if (!paymentHandled && !paymentFailed)
+            toast("Payment cancelled. Your EMI is unchanged; you can retry.");
+        },
+      },
+    });
+    checkout.on("payment.failed", (response) => {
+      paymentFailed = true;
+      const message = response?.error?.description;
+      toast(
+        message
+          ? "Payment failed: " + message
+          : "Payment failed. Your EMI is unchanged; you can retry.",
+        true,
+      );
+    });
+    checkout.open();
   }
 }
 export function searchResults(q) {
@@ -2255,11 +2491,139 @@ function demoIdempotencyKey() {
   window.crypto.getRandomValues(bytes);
   return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
 }
+async function openDealerDisbursement(caseId, edit = false) {
+  await openDemoDisbursement(caseId, edit);
+  return;
+  /*
+  const item = await api("finance/dealer-disbursements/" + encodeURIComponent(caseId) + "/");
+  const dealer = item.dealer || {};
+  const payment = item.payment || {};
+  const bank = item.bank;
+  const payoutModeNote =
+    item.payment_mode === "DEMO"
+      ? note("DEMO MODE: no dealer bank transfer is made.", "flask-conical", "warm")
+      : item.payment_mode === "NOT_CONFIGURED"
+        ? note("RazorpayX Payouts are not configured for this private workspace. Standard Checkout keys cannot transfer money to a dealer.", "triangle-alert", "warm")
+        : item.payment_mode === "RAZORPAYX_TEST"
+          ? note("RAZORPAYX TEST MODE: provider test requests only; no live bank transfer.", "flask-conical", "warm")
+          : note("RAZORPAYX LIVE MODE: confirming submits a real payout to the dealer.", "shield-check");
+  if (edit || !bank || item.disbursement?.payment_status !== "PENDING_APPROVAL") {
+    modal(
+      "Dealer bank account details",
+      payoutModeNote +
+        form(
+          "dealer-bank-details",
+          `<h3 class="form-section-title">DEALER INFORMATION</h3><div class="form-grid">
+            ${field("Dealer Name", inp("dealer_name", dealer.name === "Dealer not assigned" ? "" : dealer.name || "", "text", 'required maxlength="160"'))}
+            ${field("Dealer ID", inp("dealer_id", dealer.dealer_id || "", "text", 'maxlength="60"'))}
+            ${field("Contact Person", inp("contact_person", dealer.contact_person || "", "text", 'maxlength="120"'))}
+            ${field("Mobile", inp("mobile", dealer.mobile || "", "tel", 'maxlength="24"'))}
+            ${field("Email", inp("email", dealer.email || "", "email", 'maxlength="254"'))}
+            ${field("Dealer Address", inp("address", dealer.address || "", "text", 'maxlength="500"'))}
+            ${field("GSTIN", inp("gstin", dealer.gstin || "", "text", 'maxlength="15"'))}
+          </div>
+          <h3 class="form-section-title">CUSTOMER & VEHICLE INFORMATION</h3><div class="form-grid">
+            ${field("Customer Name", inp("customer_name", payment.customer_name || "", "text", 'maxlength="160"'))}
+            ${field("Loan Application ID", inp("loan_application_id", payment.loan_application_id || "", "text", 'maxlength="80"'))}
+            ${field("Vehicle Make", inp("vehicle_make", payment.vehicle_make || "", "text", 'maxlength="100"'))}
+            ${field("Vehicle Model", inp("vehicle_model", payment.vehicle_model || "", "text", 'maxlength="160"'))}
+            ${field("Vehicle Registration Number", inp("vehicle_registration", payment.vehicle_registration || "", "text", 'maxlength="32"'))}
+          </div>
+          <h3 class="form-section-title">PAYMENT SUMMARY</h3><div class="form-grid">
+            ${field("Approved Loan Amount (display override)", inp("approved_loan_amount", payment.approved_loan_amount || "0", "number", 'min="0" step="0.01"'))}
+            ${field("Customer Down Payment", inp("customer_down_payment", payment.customer_down_payment || "0", "number", 'min="0" step="0.01"'))}
+            ${field("Processing Fee", inp("processing_fee", payment.processing_fee || "0", "number", 'min="0" step="0.01"'))}
+            ${field("Other Charges", inp("other_charges", payment.other_charges || "0", "number", 'min="0" step="0.01"'))}
+            ${field("Final Disbursement Amount (display override)", inp("final_disbursement_amount", payment.final_disbursement_amount || "0", "number", 'min="0" step="0.01"'))}
+          </div>
+          <h3 class="form-section-title">BANK ACCOUNT INFORMATION</h3><div class="form-grid">
+            ${field("Account Holder Name", inp("account_holder_name", bank?.account_holder_name || "", "text", 'required maxlength="160"'))}
+            ${field("Bank Name", inp("bank_name", bank?.bank_name || "", "text", 'required maxlength="120"'))}
+            ${field("Branch Name", inp("branch_name", bank?.branch_name || "", "text", 'required maxlength="120"'))}
+            ${field("Account Number", inp("account_number", "", "password", 'required minlength="6" maxlength="34" autocomplete="off"'))}
+            ${field("Confirm Account Number", inp("confirm_account_number", "", "password", 'required minlength="6" maxlength="34" autocomplete="off"'))}
+            ${field("IFSC Code", inp("ifsc_code", bank?.ifsc_code || "", "text", 'required minlength="11" maxlength="11" pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}"') )}
+            ${field("Account Type", select("account_type", [["current", "Current"], ["savings", "Savings"]], bank?.account_type || "current"))}
+            ${field("Bank Branch Address", inp("bank_branch_address", bank?.bank_branch_address || "", "text", 'required maxlength="500"'))}
+          </div>
+          <h3 class="form-section-title">BANK ACCOUNT PROOF</h3>
+          ${field("Cancelled Cheque / Passbook / Account Proof (PDF, JPG or PNG)", `<input class="form-control" type="file" name="bank_proof" accept=".pdf,.jpg,.jpeg,.png" required>`)}
+          <h3 class="form-section-title">PAYMENT INFORMATION</h3><div class="form-grid">
+            ${field("Dealer Invoice Number", inp("dealer_invoice_number", payment.dealer_invoice_number || "", "text", 'required maxlength="80"'))}
+            ${field("Dealer Invoice Amount", inp("dealer_invoice_amount", payment.dealer_invoice_amount || payment.approved_disbursement_limit || "", "number", `required min="0.01" max="${esc(payment.approved_disbursement_limit || "0")}" step="0.01"`))}
+            ${field("Payment Remarks", textarea("payment_remarks", payment.payment_remarks || "", 4, 3))}
+            ${field("Disbursement Reference", inp("disbursement_reference", payment.disbursement_reference || "", "text", 'maxlength="100"'))}
+          </div>
+          ${note("Format validation does not confirm account ownership or account existence.", "info")}
+          ${note("Loan/customer details are editable disbursement snapshots and will not change the official loan record. The payout amount remains capped at the approved disbursement limit.", "shield-check")}`,
+          "Save & Review",
+          "",
+          attr(caseId),
+        ),
+      "DEALER BANK ACCOUNT",
+      true,
+    );
+    return;
+  }
+  if (bank.verification_status !== "verified") {
+    modal(
+      "Review dealer bank proof",
+      facts([
+        ["Dealer Name", dealer.name],
+        ["Bank Name", bank.bank_name],
+        ["Account Holder Name", bank.account_holder_name],
+        ["Masked Account Number", bank.masked_account_number],
+        ["IFSC Code", bank.ifsc_code],
+        ["Verification Status", "Pending Finance Manager review"],
+      ]) +
+        note("Review the uploaded bank proof against the entered details before continuing. Format validation does not confirm account ownership.", "triangle-alert", "warm") +
+        payoutModeNote +
+        actBtn("dealer-bank-details-edit", "Edit Bank Details", "pencil", caseId) +
+        actBtn("dealer-bank-details-verify", "I reviewed the bank proof", "shield-check", caseId, "btn-navy"),
+      "BANK PROOF REVIEW",
+      true,
+    );
+    return;
+  }
+  modal(
+    "Dealer disbursement confirmation",
+    facts([
+      ["Dealer Name", dealer.name],
+      ["Bank Name", bank.bank_name],
+      ["Account Holder Name", bank.account_holder_name],
+      ["Masked Account Number", bank.masked_account_number],
+      ["IFSC Code", bank.ifsc_code],
+      ["Loan Application ID", payment.loan_application_id],
+      ["Dealer Invoice Number", payment.dealer_invoice_number],
+      ["Approved Loan Amount", money(payment.approved_loan_amount)],
+      ["Dealer Invoice / Payout Amount", money(payment.dealer_invoice_amount)],
+      ["Approved Payout Limit", money(payment.approved_disbursement_limit)],
+    ]) +
+      payoutModeNote +
+      actBtn("dealer-bank-details-edit", "Edit Bank Details", "pencil", caseId) +
+      actBtn("dealer-disbursement-confirm", "Confirm & Release Payment", "landmark", caseId, "btn-navy"),
+    "PAYMENT CONFIRMATION",
+    true,
+  );
+  */
+}
 async function openDemoDisbursement(caseId, changeBeneficiary = false) {
   const item = await api(
     "finance/demo-disbursements/" + encodeURIComponent(caseId) + "/",
   );
+  if (!S.financeDemoCentralAccounts?.some((account) => account.is_active)) {
+    const centralAccounts = await api("finance/demo-central-accounts/");
+    S.financeDemoCentralAccounts = centralAccounts.results || [];
+  }
   const beneficiary = item.beneficiary;
+  if (
+    !changeBeneficiary &&
+    beneficiary?.verification_status === "demo_verified" &&
+    item.case_status !== "demo_processing"
+  ) {
+    await openDemoPaymentConfirm(caseId);
+    return;
+  }
   const dealerFacts = facts([
     ["Application", item.application_reference],
     ["Customer", item.customer_name + " · " + item.customer_id],
@@ -2280,6 +2644,29 @@ async function openDemoDisbursement(caseId, changeBeneficiary = false) {
     ["Remaining approved amount", money(item.remaining_amount)],
     ["Payment purpose", "Auto Loan Disbursement"],
   ]);
+  const editableDetails =
+    `<h3 class="form-section-title">EDITABLE DEMO DISBURSEMENT DETAILS</h3><div class="form-grid">` +
+    field("Application Reference", inp("snapshot_application_reference", item.application_reference, "text", 'maxlength="80"')) +
+    field("Customer Name", inp("snapshot_customer_name", item.customer_name, "text", 'maxlength="160"')) +
+    field("Customer ID", inp("snapshot_customer_id", item.customer_id, "text", 'maxlength="80"')) +
+    field("Customer Mobile", inp("snapshot_mobile", item.mobile, "tel", 'maxlength="24"')) +
+    field("Dealer Name", inp("snapshot_dealer_name", item.dealer_name, "text", 'maxlength="160"')) +
+    field("Dealer ID", inp("snapshot_dealer_id", item.dealer_id, "text", 'maxlength="60"')) +
+    field("Dealer Contact Person", inp("snapshot_dealer_contact_person", item.dealer_contact_person, "text", 'maxlength="120"')) +
+    field("Dealer Mobile", inp("snapshot_dealer_mobile", item.dealer_mobile, "tel", 'maxlength="24"')) +
+    field("Dealer GSTIN", inp("snapshot_dealer_gstin", item.dealer_gstin, "text", 'maxlength="20"')) +
+    field("Dealer Address", inp("snapshot_dealer_address", item.dealer_address, "text", 'maxlength="500"')) +
+    field("Vehicle Details", inp("snapshot_vehicle_model", item.vehicle_model, "text", 'maxlength="200"')) +
+    field("On-road Price (INR)", inp("snapshot_vehicle_on_road_price", item.vehicle_on_road_price, "number", 'min="0" step="0.01"')) +
+    field("Approved / Sanctioned (INR)", inp("snapshot_final_sanctioned_amount", item.final_sanctioned_amount, "number", `required min="${esc(item.total_demo_paid || "0")}" max="${esc(item.approved_amount)}" step="0.01"`)) +
+    field("Customer Down Payment (INR)", inp("snapshot_customer_down_payment", item.customer_down_payment, "number", 'min="0" step="0.01"')) +
+    field("Processing Fee (INR)", inp("snapshot_processing_fee", item.processing_fee, "number", 'min="0" step="0.01"')) +
+    field("Processing Fee Percent", inp("snapshot_processing_fee_percent", item.processing_fee_percent, "number", 'min="0" max="100" step="0.01"')) +
+    field("Other Charges", inp("snapshot_other_charges", item.other_charges, "text", 'maxlength="300"')) +
+    field("Interest Rate (%)", inp("snapshot_interest_rate", item.interest_rate, "number", 'min="0" max="100" step="0.001"')) +
+    field("Tenure (months)", inp("snapshot_tenure_months", item.tenure_months, "number", 'required min="1" max="360" step="1"')) +
+    field("Payment Purpose", inp("snapshot_payment_purpose", item.payment_purpose || "Auto Loan Disbursement", "text", 'maxlength="120"')) +
+    `</div><p class="form-hint">These values are saved as editable payment snapshots only. The original loan and customer records are not changed, and the simulator cannot exceed the approved loan limit.</p>`;
   if (item.case_status === "demo_processing") {
     const active = (item.payments || []).find((payment) => payment.status === "pending");
     modal(
@@ -2298,14 +2685,14 @@ async function openDemoDisbursement(caseId, changeBeneficiary = false) {
     const sampleAccount = "SAMPLE000012345678";
     modal(
       "Dealer sample bank details",
-      dealerFacts +
-        note(
+      note(
           "DEMO ONLY: enter the visibly marked sample account below. Real account numbers and real bank details are rejected and never stored.",
           "shield-check",
         ) +
         form(
           "demo-beneficiary",
-          `<div class="form-grid">${field("Account Holder Name", inp("account_holder_name", "SAMPLE " + (item.dealer_name || "DEALER").toUpperCase(), "text", 'required minlength="7" maxlength="160"'))}${field("Bank Name", inp("bank_name", "SAMPLE DEMO BANK", "text", 'required minlength="7" maxlength="120"'))}${field("Bank Branch", inp("bank_branch", "SAMPLE DIGITAL BRANCH", "text", 'required minlength="7" maxlength="120"'))}${field("Account Number", inp("account_number", sampleAccount, "text", 'required minlength="12" maxlength="30" pattern="SAMPLE[A-Za-z0-9]{6,24}" autocomplete="off"'))}${field("Confirm Account Number", inp("confirm_account_number", sampleAccount, "text", 'required minlength="12" maxlength="30" pattern="SAMPLE[A-Za-z0-9]{6,24}" autocomplete="off"'))}${field("IFSC Code", inp("ifsc_code", "DEMO0000001", "text", 'required minlength="11" maxlength="11" pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}"'))}${field("Account Type", select("account_type", [["current", "Current"], ["savings", "Savings"]], "current"))}${field("Beneficiary Reference", inp("beneficiary_reference", "SAMPLE-BEN-" + item.application_reference.replace(/[^A-Za-z0-9-]/g, ""), "text", 'required minlength="8" maxlength="80"'))}</div>`,
+          editableDetails +
+            `<h3 class="form-section-title">SAMPLE BENEFICIARY BANK DETAILS</h3><div class="form-grid">${field("Account Holder Name", inp("account_holder_name", beneficiary?.account_holder_name || "SAMPLE " + (item.dealer_name || "DEALER").toUpperCase(), "text", 'required minlength="7" maxlength="160"'))}${field("Bank Name", inp("bank_name", beneficiary?.bank_name || "SAMPLE DEMO BANK", "text", 'required minlength="7" maxlength="120"'))}${field("Bank Branch", inp("bank_branch", beneficiary?.bank_branch || "SAMPLE DIGITAL BRANCH", "text", 'required minlength="7" maxlength="120"'))}${field("Account Number", inp("account_number", sampleAccount, "text", 'required minlength="12" maxlength="30" pattern="SAMPLE[A-Za-z0-9]{6,24}" autocomplete="off"'))}${field("Confirm Account Number", inp("confirm_account_number", sampleAccount, "text", 'required minlength="12" maxlength="30" pattern="SAMPLE[A-Za-z0-9]{6,24}" autocomplete="off"'))}${field("IFSC Code", inp("ifsc_code", beneficiary?.ifsc_code || "DEMO0000001", "text", 'required minlength="11" maxlength="11" pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}"'))}${field("Account Type", select("account_type", [["current", "Current"], ["savings", "Savings"]], beneficiary?.account_type || "current"))}${field("Beneficiary Reference", inp("beneficiary_reference", beneficiary?.beneficiary_reference || "SAMPLE-BEN-" + item.application_reference.replace(/[^A-Za-z0-9-]/g, ""), "text", 'required minlength="8" maxlength="80"'))}</div>`,
           "Save SAMPLE Bank Details",
           "",
           attr(caseId),
@@ -2348,15 +2735,48 @@ async function openDemoDisbursement(caseId, changeBeneficiary = false) {
     true,
   );
 }
+function openDemoCentralAccount(accountId = "") {
+  const account = (S.financeDemoCentralAccounts || []).find(
+    (item) => String(item.id) === String(accountId),
+  );
+  const nextReference =
+    "DEMO-HO-" + String((S.financeDemoCentralAccounts || []).length + 1).padStart(3, "0");
+  const body =
+    note(
+      "Fictional demo values only. Account numbers are encrypted at rest and shown only as a mask. Do not enter real bank details.",
+      "shield-check",
+      "warm",
+    ) +
+    form(
+      "demo-central-account",
+      `<div class="form-grid">${field("DEMO Account Reference", inp("account_reference", account?.account_reference || nextReference, "text", 'required pattern="DEMO-[A-Za-z0-9-]{3,34}"'))}${field("Account Holder", inp("account_holder_name", account?.account_holder_name || "SAMPLE POTLA FINANCE SOLUTIONS", "text", 'required maxlength="160"'))}${field("Sample Bank", inp("bank_name", account?.bank_name || "SAMPLE DEMO BANK", "text", 'required maxlength="120"'))}${field("Sample Branch", inp("branch_name", account?.branch_name || "SAMPLE HEAD OFFICE", "text", 'required maxlength="120"'))}${field("Sample Account Number", inp("account_number", account ? "" : "SAMPLEPOTLA000002", "text", `${account ? "" : "required "}pattern="SAMPLE[A-Za-z0-9]{6,24}" maxlength="30" autocomplete="off"`))}${field("Demo IFSC", inp("ifsc_code", account?.ifsc_code || "DEMO0000001", "text", 'required minlength="11" maxlength="11" pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}"'))}${field("Opening Demo Balance (INR)", inp("opening_demo_balance", account?.opening_demo_balance || "50000000.00", "number", 'required min="0" step="0.01"'))}${field("NEFT Charge (INR)", inp("neft_charge", account?.neft_charge || "25.00", "number", 'required min="0" step="0.01"'))}${field("RTGS Charge (INR)", inp("rtgs_charge", account?.rtgs_charge || "50.00", "number", 'required min="0" step="0.01"'))}${field("RTGS Minimum (INR)", inp("rtgs_minimum", account?.rtgs_minimum || "200000.00", "number", 'required min="0" step="0.01"'))}</div>${account ? `<p class="form-hint">Leave the account number empty to keep the current encrypted value. The opening balance is locked after ledger entries exist.</p>` : ""}${check("maker_checker_enabled", "Require a different Finance Manager to authorize payments", Boolean(account?.maker_checker_enabled))}${check("is_active", "Account is active for demo payments", account?.is_active !== false)}`,
+      "Save Demo Account",
+      "",
+      attr(accountId),
+    );
+  modal(
+    account ? "Configure demo central account" : "Add demo central account",
+    body,
+    "DEMO CENTRAL ACCOUNT",
+    true,
+  );
+}
 async function openDemoPaymentConfirm(caseId, retryPaymentId = "") {
   const item = await api(
     "finance/demo-disbursements/" + encodeURIComponent(caseId) + "/",
   );
+  const centralAccounts = await api("finance/demo-central-accounts/");
+  S.financeDemoCentralAccounts = centralAccounts.results || [];
   if (!item.beneficiary || item.beneficiary.verification_status !== "demo_verified") {
     await openDemoDisbursement(caseId);
     return;
   }
   const bene = item.beneficiary;
+  const accounts = (S.financeDemoCentralAccounts || []).filter(
+    (account) => account.is_active,
+  );
+  const defaultAccount = accounts[0];
+  if (!defaultAccount) throw new Error("No active demo central account is configured.");
   const body =
     facts([
       ["Application Number", item.application_reference],
@@ -2368,16 +2788,22 @@ async function openDemoPaymentConfirm(caseId, retryPaymentId = "") {
       ["IFSC", bene.ifsc_code],
       ["Approved Loan Amount", money(item.final_sanctioned_amount)],
       ["Payment Amount Remaining", money(item.remaining_amount)],
-      ["Payment Mode", "DEMO / SANDBOX"],
+      ["Payment Rail", "NEFT / RTGS · DEMO SIMULATED"],
       ["Payment Purpose", "Auto Loan Disbursement"],
       ["Payment Date", fmtDate(new Date().toISOString(), true)],
     ]) +
     note(
-      "This action runs the configured demo simulator only. It cannot transfer funds or activate a production loan account.",
+      "This action runs the configured demo simulator only. It cannot transfer funds or activate a production loan account. The selected rail charge is included in the demo account debit.",
       "shield-check",
     ) +
+    actBtn(
+      "demo-disbursement-change-beneficiary",
+      "Edit Loan / Beneficiary Details",
+      "pencil",
+      caseId,
+    ) +
     `<input type="hidden" name="idempotency_key" value="${esc(demoIdempotencyKey())}">` +
-    `<div class="form-grid">${field("Disbursement Type", select("payment_type", [["full", "Full remaining amount"], ["partial", "Partial amount"]], "full"))}${field("Payment Amount", inp("amount", item.remaining_amount, "number", `required min="0.01" max="${esc(item.remaining_amount)}" step="0.01"`))}</div>` +
+    `<div class="form-grid">${field("Source Head Office Account", select("source_account_id", accounts.map((account) => [account.id, `${account.account_reference} · ${account.masked_account_number} · available ${money(account.available_demo_balance)} · NEFT ${money(account.neft_charge)} · RTGS ${money(account.rtgs_charge)} / min ${money(account.rtgs_minimum)}`]), String(defaultAccount.id)))}${field("Payment Rail", select("payment_mode", [["NEFT", `NEFT · charge ${money(defaultAccount.neft_charge)}`], ["RTGS", `RTGS · charge ${money(defaultAccount.rtgs_charge)} · minimum ${money(defaultAccount.rtgs_minimum)}`]], "NEFT"))}${field("Disbursement Type", select("payment_type", [["full", "Full remaining amount"], ["partial", "Partial amount"]], "full"))}${field("Payment Amount", inp("amount", item.remaining_amount, "number", `required min="0.01" max="${esc(item.remaining_amount)}" step="0.01"`))}</div>` +
     check("confirmation", "I have verified the beneficiary and payment details. I understand this is a simulated payment.", false, true) +
     field("Finance Manager Remarks", textarea("remarks", "", 5, 3));
   const retryAttribute = retryPaymentId
@@ -2408,9 +2834,13 @@ function showDemoPaymentResult(payment) {
     ["Masked Account", payment.masked_account_number],
     ["IFSC", payment.ifsc_code],
     ["Disbursement Amount", money(payment.payment_amount)],
+    ["Transaction Charges", money(payment.transaction_charges)],
+    ["Total Demo Debit", money(payment.total_debit)],
     ["Payment Date", fmtDate(payment.payment_date, true)],
     ["Finance Manager", payment.processed_by_name],
-    ["Payment Mode", "SANDBOX"],
+    ["Payment Rail", payment.payment_mode + " · DEMO"],
+    ["Simulated UTR", payment.simulated_utr_reference || "Pending simulator result"],
+    ["Source Account", payment.source_account?.account_reference || "DEMO Head Office"],
     ["Retry attempt", payment.attempt_number],
   ]);
   if (payment.status === "successful") {
@@ -2418,7 +2848,7 @@ function showDemoPaymentResult(payment) {
       "DEMO PAYMENT SUCCESSFUL",
       `<div class="demo-payment-success">${ic("circle-check-big", 30)}<strong>SUCCESSFUL — DEMO</strong><span>No real funds were transferred.</span></div>` +
         details +
-        actBtn("demo-payment-receipt", "Download Payment Receipt", "download", payment.id, "btn-navy") +
+        actBtn("demo-payment-receipt", "Download Payment Advice / Receipt", "download", payment.id, "btn-navy") +
         actBtn("demo-payment-print", "Print Receipt", "printer", payment.id) +
         actBtn("demo-payment-view", "View Disbursement Details", "file-search", payment.id) +
         navBtn("Dashboard", "Return to Dashboard"),
@@ -2433,6 +2863,15 @@ function showDemoPaymentResult(payment) {
         note(payment.failure_reason || "The demo simulator reported a failed payment.", "circle-alert", "warm") +
         actBtn("demo-payment-retry", "Retry Demo Payment", "rotate-ccw", payment.id, "btn-navy"),
       "DEMO PAYMENT FAILURE",
+      true,
+    );
+  } else if (payment.status === "awaiting_approval") {
+    modal(
+      "Demo payment awaiting checker",
+      `<div class="demo-payment-pending">${ic("user-check", 26)}<strong>AWAITING CHECKER — DEMO</strong></div>` +
+        details +
+        note("A different authorized Finance Manager must approve this payment. No ledger debit has been recorded.", "shield-check", "warm"),
+      "MAKER-CHECKER APPROVAL",
       true,
     );
   } else {
@@ -2454,6 +2893,12 @@ export async function submit(f) {
     b = Object.fromEntries(data),
     d = S.data;
   let r;
+  if (type === "dealer-bank-details") {
+    await openDemoDisbursement(id);
+    toast("Use the DEMO sample beneficiary flow for NEFT / RTGS disbursement.");
+    window.dispatchEvent(new Event("lendora:update"));
+    return;
+  }
   if (type === "demo-beneficiary") {
     await api(
       "finance/demo-disbursements/" + encodeURIComponent(id) + "/beneficiary/",
@@ -2467,10 +2912,56 @@ export async function submit(f) {
         ifsc_code: b.ifsc_code,
         account_type: b.account_type,
         beneficiary_reference: b.beneficiary_reference,
+        details: {
+          application_reference: b.snapshot_application_reference,
+          customer_name: b.snapshot_customer_name,
+          customer_id: b.snapshot_customer_id,
+          mobile: b.snapshot_mobile,
+          dealer_name: b.snapshot_dealer_name,
+          dealer_id: b.snapshot_dealer_id,
+          dealer_contact_person: b.snapshot_dealer_contact_person,
+          dealer_mobile: b.snapshot_dealer_mobile,
+          dealer_gstin: b.snapshot_dealer_gstin,
+          dealer_address: b.snapshot_dealer_address,
+          vehicle_model: b.snapshot_vehicle_model,
+          vehicle_on_road_price: b.snapshot_vehicle_on_road_price,
+          final_sanctioned_amount: b.snapshot_final_sanctioned_amount,
+          customer_down_payment: b.snapshot_customer_down_payment,
+          processing_fee: b.snapshot_processing_fee,
+          processing_fee_percent: b.snapshot_processing_fee_percent,
+          other_charges: b.snapshot_other_charges,
+          interest_rate: b.snapshot_interest_rate,
+          tenure_months: b.snapshot_tenure_months,
+          payment_purpose: b.snapshot_payment_purpose,
+        },
       },
     );
     toast("Sample bank details saved. The full account number was not stored.");
     await openDemoDisbursement(id);
+    window.dispatchEvent(new Event("lendora:update"));
+    return;
+  }
+  if (type === "demo-central-account") {
+    const account = {
+      id: id || undefined,
+      account_reference: b.account_reference,
+      account_holder_name: b.account_holder_name,
+      bank_name: b.bank_name,
+      branch_name: b.branch_name,
+      account_number: b.account_number || "",
+      ifsc_code: b.ifsc_code,
+      opening_demo_balance: b.opening_demo_balance,
+      neft_charge: b.neft_charge,
+      rtgs_charge: b.rtgs_charge,
+      rtgs_minimum: b.rtgs_minimum,
+      maker_checker_enabled: data.get("maker_checker_enabled") === "on",
+      is_active: data.get("is_active") === "on",
+    };
+    await api("finance/demo-central-accounts/", "POST", account);
+    S.financeDemoCentralAccounts =
+      (await api("finance/demo-central-accounts/")).results || [];
+    toast("Demo central account configuration saved.");
+    closeModal();
     window.dispatchEvent(new Event("lendora:update"));
     return;
   }
@@ -2483,6 +2974,8 @@ export async function submit(f) {
       idempotency_key: b.idempotency_key,
       amount: b.amount,
       payment_type: b.payment_type,
+      payment_mode: b.payment_mode,
+      source_account_id: b.source_account_id,
       confirmation: data.get("confirmation") === "on",
       remarks: b.remarks || "",
     });

@@ -268,9 +268,9 @@ def snapshot(w, actor):
     from ..payments import configured as gateway_configured
 
     d["smsEnabled"] = sms_configured() and not w.demo
-    d["paymentsEnabled"] = gateway_configured() and not w.demo
+    d["paymentsEnabled"] = gateway_configured(w)
     d["demoDisbursementPaymentsEnabled"] = bool(
-        w.demo and settings.DEMO_ENABLED and settings.DEMO_PAYMENTS_ENABLED
+        settings.DEMO_ENABLED and settings.DEMO_PAYMENTS_ENABLED
     )
     d["stack"] = {
         "backend": "Django REST Framework",

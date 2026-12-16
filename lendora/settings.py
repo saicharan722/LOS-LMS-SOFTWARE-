@@ -108,6 +108,8 @@ USE_TZ = True
 STATIC_URL = "/assets/"
 STATIC_ROOT = BASE_DIR / "collected-static"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SESSION_COOKIE_AGE = 43200
 SESSION_COOKIE_HTTPONLY = True
@@ -174,6 +176,39 @@ DEMO_PAYMENT_REFRESH_OUTCOME = os.environ.get(
     "LENDORA_DEMO_PAYMENT_REFRESH_OUTCOME", "SUCCESS"
 ).upper()
 DEMO_LMS_ENABLED = os.environ.get("LENDORA_DEMO_LMS_ENABLED", "0") == "1"
+
+RAZORPAY_MODE = os.environ.get("RAZORPAY_MODE", "test").strip().lower()
+if RAZORPAY_MODE not in {"test", "live"}:
+    raise RuntimeError("RAZORPAY_MODE must be test or live.")
+RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "").strip()
+RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "").strip()
+RAZORPAY_WEBHOOK_SECRET = os.environ.get("RAZORPAY_WEBHOOK_SECRET", "").strip()
+if RAZORPAY_MODE == "live" and not DEBUG:
+    if not RAZORPAY_KEY_ID or not RAZORPAY_KEY_SECRET or not RAZORPAY_WEBHOOK_SECRET:
+        raise RuntimeError(
+            "Configure RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and "
+            "RAZORPAY_WEBHOOK_SECRET before live payments."
+        )
+
+RAZORPAYX_MODE = os.environ.get("RAZORPAYX_MODE", "test").strip().lower()
+if RAZORPAYX_MODE not in {"test", "live"}:
+    raise RuntimeError("RAZORPAYX_MODE must be test or live.")
+RAZORPAYX_KEY_ID = os.environ.get("RAZORPAYX_KEY_ID", "").strip()
+RAZORPAYX_KEY_SECRET = os.environ.get("RAZORPAYX_KEY_SECRET", "").strip()
+RAZORPAYX_ACCOUNT_NUMBER = os.environ.get("RAZORPAYX_ACCOUNT_NUMBER", "").strip()
+RAZORPAYX_WEBHOOK_SECRET = os.environ.get("RAZORPAYX_WEBHOOK_SECRET", "").strip()
+if RAZORPAYX_MODE == "live" and not DEBUG:
+    if not all(
+        (
+            RAZORPAYX_KEY_ID,
+            RAZORPAYX_KEY_SECRET,
+            RAZORPAYX_ACCOUNT_NUMBER,
+            RAZORPAYX_WEBHOOK_SECRET,
+        )
+    ):
+        raise RuntimeError(
+            "Configure all RAZORPAYX credentials before live payouts."
+        )
 
 
 SANDBOX_BASE_URL = os.environ.get(

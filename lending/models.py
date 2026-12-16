@@ -1,4 +1,6 @@
 import uuid
+from decimal import Decimal
+
 from django.conf import settings
 from django.db import models
 
@@ -432,6 +434,36 @@ class PaymentOrder(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["workspace", "loan", "due"], name="unique_due_instalment_order"
+            )
+        ]
+
+
+class RazorpayWebhookEvent(models.Model):
+    event_id = models.CharField(max_length=128, unique=True)
+    event_name = models.CharField(max_length=80)
+    payload_reference = models.CharField(max_length=100, blank=True)
+    body_sha256 = models.CharField(max_length=64)
+    signature_valid = models.BooleanField(default=True)
+    processing_status = models.CharField(
+        max_length=16,
+        choices=[
+            ("received", "Received"),
+            ("processed", "Processed"),
+            ("duplicate", "Duplicate"),
+            ("failed", "Failed"),
+        ],
+        default="received",
+    )
+    error_message = models.CharField(max_length=200, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-received_at"]
+        indexes = [
+            models.Index(
+                fields=["event_name", "processing_status"],
+                name="razorpay_event_lookup",
             )
         ]
 
@@ -1459,6 +1491,7 @@ class LoanDisbursement(models.Model):
     hold_reason = models.TextField(blank=True)
     disbursement_type = models.CharField(max_length=16, default="dealer")
     beneficiary_reference = models.CharField(max_length=80, blank=True)
+    demo_details_snapshot = models.JSONField(default=dict, blank=True)
     provider_name = models.CharField(max_length=80, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -1520,6 +1553,97 @@ class DisbursementChecklist(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
 
 
+class DealerBankAccount(models.Model):
+    ACCOUNT_TYPES = [("current", "Current"), ("savings", "Savings")]
+    VERIFICATION_STATUSES = [
+        ("pending", "Pending verification"),
+        ("verified", "Verified"),
+        ("rejected", "Rejected"),
+    ]
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.PROTECT)
+    dealer = models.ForeignKey(
+        AutoDealer, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="bank_accounts",
+    )
+    account_holder_name = models.CharField(max_length=160)
+    bank_name = models.CharField(max_length=120)
+    branch_name = models.CharField(max_length=120)
+    bank_branch_address = models.CharField(max_length=500, blank=True)
+    account_number_encrypted = models.TextField()
+    account_number_last_four = models.CharField(max_length=4)
+    account_fingerprint = models.CharField(max_length=64, db_index=True)
+    ifsc_code = models.CharField(max_length=11)
+    account_type = models.CharField(max_length=8, choices=ACCOUNT_TYPES)
+    bank_proof = models.FileField(upload_to="dealer-bank-proofs/", blank=True)
+    verification_status = models.CharField(
+        max_length=16, choices=VERIFICATION_STATUSES, default="pending"
+    )
+    is_active = models.BooleanField(default=True)
+    created_by = models.CharField(max_length=80)
+    updated_by = models.CharField(max_length=80, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        indexes = [
+            models.Index(fields=["workspace", "dealer", "is_active"], name="dealer_bank_active_idx"),
+        ]
+
+
+class DealerDisbursement(models.Model):
+    PAYMENT_STATUSES = [
+        ("DRAFT", "Draft"),
+        ("BANK_DETAILS_PENDING", "Bank Details Pending"),
+        ("BANK_DETAILS_VERIFIED", "Bank Details Verified"),
+        ("PENDING_APPROVAL", "Pending Approval"),
+        ("READY_FOR_DISBURSEMENT", "Ready for Disbursement"),
+        ("PROCESSING", "Processing"),
+        ("SUCCESS", "Success"),
+        ("FAILED", "Failed"),
+        ("REVERSED", "Reversed"),
+    ]
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.PROTECT)
+    loan_application = models.ForeignKey(
+        "AutoLoanApplication", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="dealer_disbursements",
+    )
+    loan_application_reference = models.CharField(max_length=80)
+    dealer = models.ForeignKey(AutoDealer, on_delete=models.SET_NULL, null=True, blank=True)
+    dealer_name = models.CharField(max_length=160, blank=True, default="")
+    dealer_bank_account = models.ForeignKey(
+        DealerBankAccount, on_delete=models.PROTECT, related_name="disbursements"
+    )
+    details_snapshot = models.JSONField(default=dict, blank=True)
+    invoice_number = models.CharField(max_length=80)
+    dealer_invoice_amount = models.DecimalField(max_digits=14, decimal_places=2)
+    approved_amount = models.DecimalField(max_digits=14, decimal_places=2)
+    disbursement_amount = models.DecimalField(max_digits=14, decimal_places=2)
+    payment_remarks = models.TextField(blank=True)
+    disbursement_reference = models.CharField(max_length=100, blank=True)
+    payment_provider = models.CharField(max_length=40, default="DEMO")
+    provider_transaction_id = models.CharField(max_length=100, blank=True)
+    idempotency_key = models.CharField(max_length=100)
+    payment_status = models.CharField(
+        max_length=32, choices=PAYMENT_STATUSES, default="DRAFT", db_index=True
+    )
+    initiated_by = models.CharField(max_length=80)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["workspace", "idempotency_key"],
+                name="dealer_disbursement_workspace_idem",
+            ),
+        ]
+
+
 class DemoDisbursementBeneficiary(models.Model):
     ACCOUNT_TYPES = [("current", "Current"), ("savings", "Savings")]
     VERIFICATION_STATUSES = [
@@ -1561,8 +1685,54 @@ class DemoDisbursementBeneficiary(models.Model):
         ]
 
 
+class DemoCentralBankAccount(models.Model):
+    workspace = models.ForeignKey(Workspace, on_delete=models.PROTECT)
+    account_reference = models.CharField(max_length=40)
+    company_name = models.CharField(max_length=160, default="POTLA Finance Solutions")
+    bank_name = models.CharField(max_length=120)
+    branch_name = models.CharField(max_length=120)
+    account_holder_name = models.CharField(max_length=160)
+    account_number_encrypted = models.TextField()
+    account_number_last_four = models.CharField(max_length=4)
+    ifsc_code = models.CharField(max_length=11)
+    account_type = models.CharField(
+        max_length=32, default="Head Office Central Account"
+    )
+    currency = models.CharField(max_length=3, default="INR")
+    opening_demo_balance = models.DecimalField(max_digits=16, decimal_places=2)
+    neft_charge = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal("25.00")
+    )
+    rtgs_charge = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal("50.00")
+    )
+    rtgs_minimum = models.DecimalField(
+        max_digits=14, decimal_places=2, default=Decimal("200000.00")
+    )
+    maker_checker_enabled = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    created_by = models.CharField(max_length=80)
+    updated_by = models.CharField(max_length=80, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["workspace", "account_reference"],
+                name="demo_central_account_reference",
+            )
+        ]
+        indexes = [
+            models.Index(
+                fields=["workspace", "is_active"], name="demo_central_active_idx"
+            )
+        ]
+
+
 class DemoDisbursementPayment(models.Model):
     STATUSES = [
+        ("awaiting_approval", "Awaiting Checker Authorization"),
         ("pending", "Pending"),
         ("successful", "Successful"),
         ("failed", "Failed"),
@@ -1572,6 +1742,13 @@ class DemoDisbursementPayment(models.Model):
     case = models.ForeignKey(
         LoanDisbursement, on_delete=models.PROTECT, related_name="demo_payments"
     )
+    source_account = models.ForeignKey(
+        DemoCentralBankAccount,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="payments",
+    )
     beneficiary = models.ForeignKey(
         DemoDisbursementBeneficiary, on_delete=models.PROTECT, related_name="payments"
     )
@@ -1579,11 +1756,23 @@ class DemoDisbursementPayment(models.Model):
     idempotency_key = models.CharField(max_length=100)
     transaction_reference = models.CharField(max_length=40, unique=True)
     amount = models.DecimalField(max_digits=14, decimal_places=2)
+    transaction_charges = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal("0.00")
+    )
+    total_debit = models.DecimalField(
+        max_digits=14, decimal_places=2, default=Decimal("0.00")
+    )
     payment_type = models.CharField(max_length=8, choices=PAYMENT_TYPES)
-    status = models.CharField(max_length=12, choices=STATUSES)
+    status = models.CharField(max_length=24, choices=STATUSES)
     payment_mode = models.CharField(max_length=16, default="DEMO/SANDBOX")
+    simulated_utr_reference = models.CharField(
+        max_length=48, blank=True, null=True, unique=True
+    )
     simulator_outcome = models.CharField(max_length=12)
     processed_by = models.CharField(max_length=80)
+    authorized_by = models.CharField(max_length=80, blank=True)
+    authorized_at = models.DateTimeField(null=True, blank=True)
+    source_account_snapshot = models.JSONField(default=dict, blank=True)
     remarks = models.TextField(blank=True)
     failure_reason = models.TextField(blank=True)
     response_details = models.JSONField(default=dict, blank=True)
@@ -1603,10 +1792,33 @@ class DemoDisbursementPayment(models.Model):
             ),
             models.UniqueConstraint(
                 fields=["case"],
-                condition=models.Q(status="pending"),
+                condition=models.Q(status__in=["pending", "awaiting_approval"]),
                 name="demo_payment_one_pending_case",
             ),
         ]
+
+
+class DemoBankLedger(models.Model):
+    DIRECTIONS = [("debit", "Debit"), ("credit", "Credit")]
+    account = models.ForeignKey(
+        DemoCentralBankAccount, on_delete=models.PROTECT, related_name="ledger_entries"
+    )
+    payment = models.OneToOneField(
+        DemoDisbursementPayment,
+        on_delete=models.PROTECT,
+        related_name="central_ledger_entry",
+    )
+    direction = models.CharField(max_length=8, choices=DIRECTIONS, default="debit")
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    balance_before = models.DecimalField(max_digits=16, decimal_places=2)
+    balance_after = models.DecimalField(max_digits=16, decimal_places=2)
+    transaction_reference = models.CharField(max_length=48, unique=True)
+    memo = models.CharField(max_length=200)
+    created_by = models.CharField(max_length=80)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
 
 
 class DemoDisbursementReceipt(models.Model):

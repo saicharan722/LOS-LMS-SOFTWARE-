@@ -61,6 +61,8 @@ export const S = {
   advanceEMISelected: [],
   advanceEMIHistory: [],
   advanceEMICalculation: null,
+  customerEMISchedules: [],
+  customerEMIPayments: [],
   financeAdvanceEMITransactions: [],
   financeAdvanceEMIReconciliation: null,
   advanceEMIAuditLogs: [],
@@ -73,6 +75,7 @@ export const S = {
   financeDemoPayments: [],
   financeDemoHistory: [],
   financeDemoMetrics: {},
+  financeDemoCentralAccounts: [],
   financeDemoFilters: {
     date_from: "",
     date_to: "",
@@ -247,7 +250,8 @@ async function raw(path, opts = {}) {
       : opts.body
         ? JSON.stringify(opts.body)
         : undefined;
-  return fetch("/api/v1/" + path, {
+  const endpoint = path.startsWith("/api/") ? path : "/api/v1/" + path;
+  return fetch(endpoint, {
     method: opts.method || "GET",
     credentials: "same-origin",
     cache: "no-store",

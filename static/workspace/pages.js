@@ -393,7 +393,6 @@ export function allowed(page) {
   if (page === "Loan Disbursement Payment")
     return (
       r === "Finance Manager" &&
-      S.data.demo === true &&
       S.data.demoDisbursementPaymentsEnabled === true &&
       S.data.capabilities?.includes("finance.disbursement.prepare")
     );
@@ -778,7 +777,7 @@ function accounts() {
               ["Annual rate", a.rate + "% p.a."],
               ["Next payment", fmtDate(a.due)],
             ],
-          )}<div class="tile-actions">${actBtn("schedule", "Schedule", "calendar-days", a.id)}${d.role === "Customer" && a.outstanding ? actBtn("pay", "Pay EMI", "arrow-right", a.id, "btn-navy") : actBtn("loan", "Account details", "arrow-right", a.id)}</div></section>`,
+          )}<div class="tile-actions">${actBtn("schedule", "Schedule", "calendar-days", a.id)}${d.role === "Customer" && a.outstanding ? actBtn("pay", "PAY EMI NOW", "arrow-right", a.id, "btn-navy") : actBtn("loan", "Account details", "arrow-right", a.id)}</div></section>`,
       )
       .join("")}</div>` +
     (!as.length
@@ -849,6 +848,76 @@ function paymentPage() {
       .filter((a) => a.stage === "Disbursed")
       .sort((a, b) => a.due.localeCompare(b.due));
   const tab = S.tab || "Payment history";
+  const customerEMIPanel =
+    d.role === "Customer" && !isCustomerDemoPreview()
+      ? (() => {
+          const schedules = S.customerEMISchedules || [];
+          const schedulePanels = schedules.map((account) => {
+            const rows = (account.schedule || []).map((item) => {
+              const outstanding = Math.max(
+                0,
+                Number(item.emi_amount) - Number(item.paid_amount || 0),
+              );
+              const status =
+                item.status === "Paid"
+                  ? "PAID"
+                  : item.status === "Overdue"
+                    ? "OVERDUE"
+                    : item.status.toUpperCase();
+              const payAction = item.payable
+                ? `${item.reserved ? badge("PAYMENT PENDING") : ""}<button type="button" class="action-btn btn-navy" data-act="customer-emi-confirm" data-account="${esc(account.account_number)}" data-installment="${esc(item.installment_number)}">${item.reserved ? "RETRY PAYMENT" : "PAY EMI NOW"}${ic("arrow-right", 13)}</button>`
+                : "—";
+              return [
+                esc(`#${item.installment_number}`),
+                fmtDate(item.due_date),
+                money(item.principal_amount),
+                money(item.interest_amount),
+                money(item.late_payment_charges || 0),
+                money(outstanding + Number(item.late_payment_charges || 0)),
+                badge(status),
+                payAction,
+              ];
+            });
+            return `<section class="panel"><div class="panel-heading"><div><h2>Loan account ${esc(account.account_number)}</h2><p>${esc(account.customer_name || d.me.name)} · ${esc(account.vehicle || "Vehicle details unavailable")}</p></div></div>${facts([
+              ["Outstanding principal", money(account.outstanding_principal)],
+              ["Monthly EMI", money(account.emi_amount)],
+              ["Loan status", account.status],
+            ])}${table(
+              ["EMI number", "Due date", "Principal", "Interest", "Late charges", "Total payable", "Status", ""],
+              rows,
+              "No EMI schedule is available for this account.",
+            )}</section>`;
+          });
+          const historyRows = (S.customerEMIPayments || []).map((item) => {
+            const status =
+              item.status === "SETTLED"
+                ? "SUCCESS"
+                : item.status === "PENDING" &&
+                    item.latest_attempt_status === "FAILED"
+                  ? "PENDING · FAILED ATTEMPT"
+                  : item.status;
+            return [
+              cell(item.transaction_id, item.account_number),
+              esc(item.installment_number ? `#${item.installment_number}` : "—"),
+              money(item.amount),
+              fmtDate(item.payment_date || item.created_at),
+              esc(item.razorpay_payment_id || "—"),
+              badge(status),
+              item.status === "SETTLED"
+                ? `<button type="button" class="row-link" data-act="customer-emi-receipt" data-id="${esc(item.payment_id)}">Download receipt${ic("download", 12)}</button>`
+                : "—",
+            ];
+          });
+          return (
+            `<section class="customer-emi-schedules"><div class="panel-heading"><div><h2>EMI Repayment Schedule</h2><p>Pay your own due or upcoming instalments securely through Razorpay TEST MODE.</p></div></div>${schedulePanels.join("") || `<section class="panel">${empty("No active loan account", "Your disbursed loan repayment schedule will appear here.")}</section>`}</section>` +
+            `<section class="panel"><div class="panel-heading"><div><h2>EMI Payment History</h2><p>Verified Razorpay transactions and downloadable receipts.</p></div></div>${table(
+              ["Transaction ID", "EMI number", "Amount", "Payment date", "Razorpay payment ID", "Status", ""],
+              historyRows,
+              "No LMS EMI payments have been made yet.",
+            )}</section>`
+          );
+        })()
+      : "";
   return (
     pageTitle(
       "EMI & payments",
@@ -922,7 +991,8 @@ function paymentPage() {
                 ),
               ]),
           )
-    }</section>`
+    }</section>` +
+    customerEMIPanel
   );
 }
 function advanceEMIPaymentPage() {
@@ -1229,7 +1299,13 @@ export const mapPage = (s) =>
   })[s] || s;
 function admin() {
   const d = S.data,
-    tab = S.tab || "People";
+    tab = S.tab || "People",
+    adminTabs = ["People", "Role permissions", "Policy & pricing", "Branches"];
+  if (
+    d.demoDisbursementPaymentsEnabled &&
+    d.capabilities.includes("users.manage")
+  )
+    adminTabs.push("Demo Central Account");
   const add =
     tab === "People"
       ? actBtn("user-edit", "Add user", "user-round-plus", "", "btn-navy")
@@ -1240,6 +1316,9 @@ function admin() {
           : tab === "Role permissions" &&
               d.capabilities.includes("roles.manage")
             ? actBtn("new-role", "Create custom role", "plus", "", "btn-navy")
+            : tab === "Demo Central Account" &&
+                d.capabilities.includes("users.manage")
+              ? actBtn("demo-central-account-new", "Add demo account", "plus", "", "btn-navy")
             : "";
   let body = "";
   if (tab === "People") {
@@ -1300,6 +1379,47 @@ function admin() {
         ];
       }),
     );
+  } else if (
+    tab === "Demo Central Account" &&
+    d.demoDisbursementPaymentsEnabled
+  ) {
+    const accounts = S.financeDemoCentralAccounts || [];
+    body =
+      note(
+        "DEMO ONLY. These fictional, encrypted Head Office accounts and balances exist only in the demo ledger. No bank network is contacted and no real funds can be transferred.",
+        "shield-check",
+        "warm",
+      ) +
+      `<div class="padded">${accounts.length
+        ? accounts
+            .map(
+              (account) =>
+                `<section class="panel padded"><div class="line-heading"><h3>${esc(account.account_reference)} · ${esc(account.account_holder_name)}</h3>${badge(account.is_active ? "Active" : "Inactive", account.is_active ? "green" : "amber")}</div>${facts([
+                  ["Institution", account.bank_name],
+                  ["Branch", account.branch_name],
+                  ["Account", account.masked_account_number],
+                  ["IFSC", account.ifsc_code],
+                  ["Opening demo balance", money(account.opening_demo_balance)],
+                  ["Available demo balance", money(account.available_demo_balance)],
+                  ["NEFT charge", money(account.neft_charge)],
+                  ["RTGS charge / minimum", money(account.rtgs_charge) + " / " + money(account.rtgs_minimum)],
+                  ["Maker-checker", account.maker_checker_enabled ? "Enabled" : "Disabled"],
+                ])}${account.ledger_entries?.length
+                  ? table(
+                      ["Demo UTR", "Rail", "Debit", "Balance after", "Date"],
+                      account.ledger_entries.map((entry) => [
+                        esc(entry.transaction_reference),
+                        badge(entry.payment_mode, "blue"),
+                        money(entry.amount),
+                        money(entry.balance_after),
+                        fmtDate(entry.created_at, true),
+                      ]),
+                      "No demo ledger entries",
+                    )
+                  : note("No demo ledger entries yet.", "landmark")}${actBtn("demo-central-account-edit", "Configure", "pencil", account.id, "btn-navy")}</section>`,
+            )
+            .join("")
+        : empty("No demo central accounts are configured.")}${actBtn("demo-central-account-new", "Add demo account", "plus", "", "btn-navy")}</div>`;
   } else {
     body = policyBody();
   }
@@ -1310,9 +1430,7 @@ function admin() {
       add,
     ) +
     `<section class="panel">${tabs(
-      ["People", "Role permissions", "Policy & pricing", "Branches"].map(
-        (t) => [t, t],
-      ),
+      adminTabs.map((t) => [t, t]),
       tab,
     )}${body}</section><div class="workspace-shortcuts">${navBtn("Loan products", "Configure loan products")}${navBtn("Audit log", "Review audit log")}${navBtn("Disbursements", "Finance operations")}</div>`
   );
@@ -1601,6 +1719,38 @@ function financeDesk() {
         badge(e.closedAt ? "Completed" : "Open"),
         e.closedAt ? "—" : arrow("finish-followup", e.id, "Complete"),
       ]);
+  } else if (dis && tab === "Dealer Disbursement History") {
+    cols = [
+      "Loan Application",
+      "Customer",
+      "Dealer",
+      "Bank",
+      "Masked Account",
+      "IFSC",
+      "Invoice",
+      "Amount",
+      "Transaction",
+      "Payment Date",
+      "Status",
+    ];
+    rows = (S.dealerDisbursementHistory || [])
+      .filter((item) => match(
+        item.loan_application_id + item.customer_name + item.dealer_name +
+        item.invoice_number + item.transaction_reference,
+      ))
+      .map((item) => [
+        esc(item.loan_application_id),
+        esc(item.customer_name),
+        esc(item.dealer_name),
+        esc(item.bank_name),
+        esc(item.masked_account_number),
+        esc(item.ifsc_code),
+        esc(item.invoice_number),
+        money(item.disbursement_amount),
+        esc(item.transaction_reference || "Pending"),
+        fmtDate(item.payment_date, true),
+        badge(item.payment_status.replaceAll("_", " ")),
+      ]);
   } else if (dis) {
     const ready = S.financeDisbursements || [];
     cols = [
@@ -1623,7 +1773,7 @@ function financeDesk() {
           "finance-disbursement-ready",
           item.application_reference,
           item.case?.status === "approved" || item.case?.status === "processing"
-            ? "Execute disbursement"
+            ? "Execute Demo NEFT / RTGS"
             : item.case
               ? "Review status"
               : "Verify & send",
@@ -1724,7 +1874,7 @@ function financeDesk() {
       !rec
         ? tabs(
             (dis
-              ? ["Ready to post", "Posted register"]
+              ? ["Ready to post", "Posted register", "Dealer Disbursement History"]
               : ["Loan accounts", "Follow-ups"]
             ).map((t) => [t, t]),
             tab,
@@ -1738,6 +1888,10 @@ function financeDemoPaymentDesk() {
   const payments = S.financeDemoPayments || [];
   const historyRows = S.financeDemoHistory || [];
   const filters = S.financeDemoFilters || {};
+  const metricsData = S.financeDemoMetrics || {};
+  const activeSource = (S.financeDemoCentralAccounts || []).find(
+    (account) => account.is_active,
+  );
   const sectionNames = [
     "Pending Disbursements",
     "Dealer Bank Details",
@@ -1745,6 +1899,7 @@ function financeDemoPaymentDesk() {
     "Payment Processing",
     "Successful Payments",
     "Failed Payments",
+    "NEFT / RTGS Analytics",
     "Disbursement History",
     "Payment Receipts",
   ];
@@ -1842,7 +1997,11 @@ function financeDemoPaymentDesk() {
       arrow("demo-disbursement-process", item.id, "Review"),
     ]);
   } else if (tab === "Payment Processing") {
-    const list = filtered.filter((payment) => payment.status === "pending");
+    const list = filtered.filter(
+      (payment) =>
+        payment.status === "pending" ||
+        payment.status === "awaiting_approval",
+    );
     headings = [
       "Transaction",
       "Application",
@@ -1861,7 +2020,9 @@ function financeDemoPaymentDesk() {
       fmtDate(payment.payment_date, true),
       badge(payment.payment_mode, "amber"),
       badge(payment.status),
-      actBtn("demo-payment-refresh", "Refresh status", "refresh-cw", payment.id),
+      payment.status === "awaiting_approval"
+        ? actBtn("demo-payment-approve", "Authorize", "badge-check", payment.id, "btn-navy")
+        : actBtn("demo-payment-refresh", "Refresh status", "refresh-cw", payment.id),
     ]);
   } else if (tab === "Successful Payments" || tab === "Failed Payments") {
     const target = tab === "Successful Payments" ? "successful" : "failed";
@@ -1887,6 +2048,15 @@ function financeDemoPaymentDesk() {
       payment.status === "successful"
         ? actBtn("demo-payment-receipt", "Receipt", "download", payment.id)
         : actBtn("demo-payment-retry", "Retry", "rotate-ccw", payment.id),
+    ]);
+  } else if (tab === "NEFT / RTGS Analytics") {
+    headings = ["Payment Rail", "Successful Payments", "Failed Payments", "Successful Amount", "Status"];
+    rows = ["NEFT", "RTGS"].map((rail) => [
+      badge(rail, "blue"),
+      metricsData[rail.toLowerCase() + "_successful"] || 0,
+      metricsData[rail.toLowerCase() + "_failed"] || 0,
+      money(metricsData[rail.toLowerCase() + "_amount"] || 0),
+      "DEMO SIMULATED ONLY",
     ]);
   } else if (tab === "Disbursement History") {
     headings = [
@@ -1925,10 +2095,9 @@ function financeDemoPaymentDesk() {
       esc(payment.customer_name),
       money(payment.payment_amount),
       fmtDate(payment.payment_date, true),
-      actBtn("demo-payment-receipt", "Download / Print", "file-down", payment.id),
+      actBtn("demo-payment-receipt", "Payment Advice", "file-down", payment.id),
     ]);
   }
-  const metricsData = S.financeDemoMetrics || {};
   const showFilters = [
     "Payment Processing",
     "Successful Payments",
@@ -1945,6 +2114,17 @@ function financeDemoPaymentDesk() {
         "All beneficiary accounts must use SAMPLE data. Simulated payments never call a bank, create a production ledger entry, or activate a real LMS loan account.",
         "shield-check",
       ) +
+      (activeSource
+        ? note(
+            `${activeSource.account_reference} · ${activeSource.masked_account_number} · available demo balance ${money(activeSource.available_demo_balance)} · NEFT ${money(activeSource.neft_charge)} · RTGS ${money(activeSource.rtgs_charge)} · RTGS minimum ${money(activeSource.rtgs_minimum)}`,
+            "landmark",
+            "warm",
+          )
+        : note(
+            "No active demo Head Office account is configured. Ask an Administrator to configure it before payment processing.",
+            "circle-alert",
+            "warm",
+          )) +
       metrics([
         ["Pending Disbursements", eligible.length, "Assigned branch only"],
         [
@@ -1960,8 +2140,9 @@ function financeDemoPaymentDesk() {
         ["Failed Demo Payments", metricsData.failed || 0, "Retry is auditable"],
         [
           "Pending Demo Transactions",
-          metricsData.pending || 0,
-          "Awaiting simulator status",
+          (metricsData.pending || 0) +
+            (metricsData.awaiting_approval || 0),
+          "Awaiting simulator / checker",
         ],
         [
           "Total Demo Amount",
@@ -1980,20 +2161,23 @@ function financeDemoPaymentDesk() {
                 item.beneficiary &&
                 item.beneficiary.verification_status !== "demo_verified",
             ).length,
-            "Payment Processing": metricsData.pending || 0,
+            "Payment Processing":
+              (metricsData.pending || 0) +
+              (metricsData.awaiting_approval || 0),
             "Successful Payments": metricsData.successful || 0,
             "Failed Payments": metricsData.failed || 0,
             "Disbursement History": historyRows.length,
             "Payment Receipts": payments.filter(
               (item) => item.receipt_available,
             ).length,
+            "NEFT / RTGS Analytics": 2,
           }[name];
           return [name, name, count];
         }),
         tab,
       )}${
         showFilters
-          ? `<form data-form="demo-payment-filters" class="list-toolbar"><label class="form-field"><span>From</span>${inp("date_from", filters.date_from, "date")}</label><label class="form-field"><span>To</span>${inp("date_to", filters.date_to, "date")}</label><label class="form-field"><span>Branch</span>${inp("branch", S.data.me.branch, "text", "readonly")}</label><label class="form-field"><span>Dealer</span>${inp("dealer", filters.dealer)}</label><label class="form-field"><span>Status</span>${select("status", [["", "All statuses"], ["successful", "Successful"], ["failed", "Failed"], ["pending", "Pending"]], filters.status)}</label><button class="action-btn btn-navy" type="submit">Apply filters${ic("filter", 14)}</button></form>`
+          ? `<form data-form="demo-payment-filters" class="list-toolbar"><label class="form-field"><span>From</span>${inp("date_from", filters.date_from, "date")}</label><label class="form-field"><span>To</span>${inp("date_to", filters.date_to, "date")}</label><label class="form-field"><span>Branch</span>${inp("branch", S.data.me.branch, "text", "readonly")}</label><label class="form-field"><span>Dealer</span>${inp("dealer", filters.dealer)}</label><label class="form-field"><span>Status</span>${select("status", [["", "All statuses"], ["successful", "Successful"], ["failed", "Failed"], ["pending", "Pending"], ["awaiting_approval", "Awaiting checker"]], filters.status)}</label><button class="action-btn btn-navy" type="submit">Apply filters${ic("filter", 14)}</button></form>`
           : ""
       }${table(headings, rows, `No ${tab.toLowerCase()} to display`)}</section>`
   );
@@ -2967,6 +3151,9 @@ export function renderPage() {
   if (S.page === "Disbursement Oversight")
     return disbursementOversightPage();
   if (S.page === "Loan Disbursement Payment")
+    if (!S.data.demoDisbursementPaymentsEnabled)
+      return `<section class="panel">${empty("DEMO NEFT / RTGS simulator unavailable", "The demo payment simulator is disabled for this deployment. Enable it with LENDORA_DEMO_PAYMENTS_ENABLED=1.")}</section>`;
+  if (S.page === "Loan Disbursement Payment")
     return financeDemoPaymentDesk();
   switch (S.page) {
     case "Dashboard":
@@ -3006,6 +3193,7 @@ export function renderPage() {
     case "EMI calculator":
       return calculator();
     case "Disbursements":
+      return financeDesk();
     case "Collections":
     case "Reconciliation":
       return financeDesk();

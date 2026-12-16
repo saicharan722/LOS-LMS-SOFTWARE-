@@ -239,7 +239,6 @@ class Resource(APIView):
 class WorkspaceView(Resource):
     def get(self, r):
         d = self.state(r)
-        d["paymentsEnabled"] = payments.configured()
         return Response({"data": d})
 
 
