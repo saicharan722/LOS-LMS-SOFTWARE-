@@ -279,6 +279,26 @@ class AutoApplicationAction(AutoResource):
         else:
             return Response({"error": "Unknown application operation."}, status=404)
         app.save(update_fields=["status", "updated_at"])
+        if operation == "approve":
+            from ..customer_notifications import queue_customer_email
+
+            queue_customer_email(
+                workspace=w,
+                recipient_actor=app.owner,
+                event_key=f"auto-application-approved-{app.pk}",
+                event_type="application_approved",
+                subject="POTLA FINANCE SOLUTIONS – Loan Application Approved",
+                template_name="application_approved",
+                context={
+                    "application_reference": app.application_number,
+                    "approved_amount": str(amount),
+                    "interest_rate": str(rate),
+                    "tenure_months": tenure,
+                    "event_date": timezone.localtime().strftime(
+                        "%d %B %Y, %I:%M %p"
+                    ),
+                },
+            )
         return Response({"application_number": app.application_number, "status": app.status})
 
 

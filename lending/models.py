@@ -61,6 +61,43 @@ class LoanApplicationVerification(models.Model):
         ]
 
 
+class CustomerEmailNotification(models.Model):
+    EVENT_TYPES = [
+        ("application_approved", "Loan application approved"),
+        ("loan_disbursed", "Loan disbursed"),
+        ("emi_payment", "EMI payment received"),
+    ]
+    STATUSES = [
+        ("pending", "Pending"),
+        ("sending", "Sending"),
+        ("sent", "Sent"),
+        ("failed", "Failed"),
+    ]
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.PROTECT)
+    event_key = models.CharField(max_length=180, unique=True)
+    event_type = models.CharField(max_length=32, choices=EVENT_TYPES)
+    recipient_actor = models.CharField(max_length=80)
+    recipient = models.EmailField(blank=True)
+    subject = models.CharField(max_length=200)
+    template_name = models.CharField(max_length=60)
+    context = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=12, choices=STATUSES, default="pending")
+    attempts = models.PositiveSmallIntegerField(default=0)
+    last_error = models.CharField(max_length=80, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=["status", "created_at"],
+                name="customer_email_status_created",
+            )
+        ]
+
+
 class LoanContactVerification(models.Model):
     CHANNELS = [("sms", "SMS"), ("email", "Email")]
     PROVIDERS = [("twilio", "Twilio Verify"), ("development", "Development email simulation")]

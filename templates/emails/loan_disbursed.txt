@@ -1,0 +1,17 @@
+POTLA FINANCE SOLUTIONS
+Loan Disbursement Confirmed
+
+Hello {{ customer_name }},
+
+We have received confirmation that the loan disbursement has completed.
+
+Application reference: {{ application_reference }}
+Disbursed amount: INR {{ disbursement_amount }}
+{% if loan_account_number %}Loan account: {{ loan_account_number }}
+{% endif %}{% if disbursement_reference %}Bank reference: {{ disbursement_reference }}
+{% endif %}Disbursement date: {{ event_date }}
+
+Your repayment schedule is available in the Customer Portal.
+
+Customer Support: {{ support_contact }}{% if support_email %}
+{{ support_email }}{% endif %}

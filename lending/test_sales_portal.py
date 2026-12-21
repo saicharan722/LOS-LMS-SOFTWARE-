@@ -113,6 +113,72 @@ class SalesPortalTests(TestCase):
         self.assertEqual(updated_lead["status"], "converted")
         self.assertEqual(updated_lead["application_reference"], reference)
 
+    def test_new_lead_can_be_screened_and_submitted_with_a_valid_vehicle_price(self):
+        lead = self.lead()
+        SalesLead.objects.filter(pk=lead["id"]).update(
+            status="new",
+            on_road_price=0,
+        )
+        product = self.api.get("/api/v1/sales/dashboard/").json()["products"][0]
+        base_payload = {
+            "product": product["id"],
+            "amount": 700000,
+            "tenure": 60,
+        }
+
+        missing_price = self.post(
+            f"sales/leads/{lead['id']}/prescreen/",
+            base_payload,
+        )
+        self.assertEqual(missing_price.status_code, 400, missing_price.content)
+        self.assertIn("on-road price", missing_price.json()["error"])
+
+        screen = self.post(
+            f"sales/leads/{lead['id']}/prescreen/",
+            {**base_payload, "on_road_price": 1000000},
+        )
+        self.assertEqual(screen.status_code, 200, screen.content)
+        self.assertEqual(screen.json()["assessment"], "Eligible")
+        self.assertEqual(screen.json()["ltv_percent"], "70.00")
+
+        submitted = self.post(
+            f"sales/leads/{lead['id']}/convert/",
+            {**base_payload, "on_road_price": 1000000},
+        )
+        self.assertEqual(submitted.status_code, 201, submitted.content)
+        reference = submitted.json()["reference"]
+        application = next(
+            item
+            for item in self.api.get("/api/v1/workspace/").json()["data"]["applications"]
+            if item["id"] == reference
+        )
+        self.assertEqual(application["vehicleDetails"]["onRoadPrice"], "1000000.00")
+
+        loan_officer = self.post("workspace/role/", {"role": "Loan Officer"})
+        self.assertEqual(loan_officer.status_code, 200, loan_officer.content)
+        data = self.use(loan_officer)
+        self.assertTrue(any(item["id"] == reference for item in data["applications"]))
+
+    def test_not_interested_lead_cannot_be_submitted(self):
+        lead = self.lead()
+        SalesLead.objects.filter(pk=lead["id"]).update(status="not_interested")
+        product = self.api.get("/api/v1/sales/dashboard/").json()["products"][0]
+
+        response = self.post(
+            f"sales/leads/{lead['id']}/convert/",
+            {
+                "product": product["id"],
+                "amount": 700000,
+                "tenure": 60,
+                "on_road_price": 1000000,
+            },
+        )
+
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertFalse(
+            SalesLead.objects.get(pk=lead["id"]).application_reference
+        )
+
     def test_same_branch_sales_officer_can_verify_application_documents(self):
         membership = Membership.objects.select_related("workspace").get(
             actor=self.sales_actor, workspace__demo=True

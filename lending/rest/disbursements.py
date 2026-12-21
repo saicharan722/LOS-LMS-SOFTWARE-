@@ -383,6 +383,27 @@ class BranchDisbursementAction(APIView):
                 case.status="disbursed";case.save(update_fields=["status","updated_at"])
                 log(case,me,role,"payment_confirmed",old,provider_reference,provider_reference)
                 notify(w,case,"Loan disbursed successfully","Disbursement confirmed and LMS loan account activated.",("Finance Manager","Credit Manager","Loan Officer"))
+                from ..customer_notifications import queue_customer_email
+
+                queue_customer_email(
+                    workspace=w,
+                    recipient_actor=case.owner,
+                    event_key=f"loan-disbursed-{case.pk}-{tx.pk}",
+                    event_type="loan_disbursed",
+                    subject="POTLA FINANCE SOLUTIONS – Loan Disbursed Successfully",
+                    template_name="loan_disbursed",
+                    context={
+                        "application_reference": case.application_reference,
+                        "disbursement_amount": str(tx.amount),
+                        "loan_account_number": (
+                            account.account_number if account else ""
+                        ),
+                        "disbursement_reference": provider_reference,
+                        "event_date": timezone.localtime().strftime(
+                            "%d %B %Y, %I:%M %p"
+                        ),
+                    },
+                )
                 return Response({"status":"disbursed","provider_reference":provider_reference,"loan_account":account.account_number if account else None,"case":serialize(case,w)})
             if remote_status in ("failed","declined","rejected"):
                 tx.status="failed";tx.provider_reference=provider_reference;tx.failure_reason=str(remote.get("failure_reason") or "Provider rejected the disbursement.")[:3000];tx.save(update_fields=["status","provider_reference","failure_reason"])

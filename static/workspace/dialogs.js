@@ -1984,6 +1984,7 @@ export async function action(name, id = "", el = null) {
         product: values.get("product"),
         amount: values.get("amount"),
         tenure: values.get("tenure"),
+        on_road_price: values.get("on_road_price"),
       },
     );
     result.innerHTML =
@@ -2085,7 +2086,8 @@ export async function action(name, id = "", el = null) {
         ]) +
         form(
           "sales-convert",
-          field("Auto-loan product", select("product", products.map((product) => [product.id, product.name]), "", "required")) +
+          field("Vehicle on-road price (₹)", inp("on_road_price", lead.on_road_price, "number", 'required min="1" step="0.01"')) +
+            field("Auto-loan product", select("product", products.map((product) => [product.id, product.name]), "", "required")) +
             field("Requested loan amount (₹)", inp("amount", lead.requested_amount, "number", 'required min="1"')) +
             field("Tenure (months)", inp("tenure", lead.requested_tenure_months, "number", 'required min="1" max="360"')) +
             field("Application purpose", textarea("purpose", `Auto loan · ${lead.vehicle_type.replaceAll("_", " ")}`, 0, 2)) +

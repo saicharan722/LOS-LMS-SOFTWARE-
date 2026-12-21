@@ -377,8 +377,17 @@ class SalesConversion(APIView):
         domain.require(lead, "Lead not found.", 404)
         domain.require(not lead.application_reference, "This lead already has an application.", 409)
         domain.require(
-            lead.status in ("interested", "follow_up", "documents_pending"),
-            "Qualify the lead before creating an application.",
+            lead.status != "not_interested",
+            "Reopen this lead before creating an application.",
+            409,
+        )
+        vehicle_value = amount(
+            request.data.get("on_road_price", lead.on_road_price),
+            "vehicle on-road price",
+        )
+        domain.require(
+            vehicle_value > 0,
+            "Enter the vehicle on-road price before submitting the application.",
         )
         product_id = str(request.data.get("product", ""))
         product = next(
@@ -430,7 +439,8 @@ class SalesConversion(APIView):
             verified=customer.get("verified", False),
         )
         lead.customer_profile = customer["id"]
-        lead.save(update_fields=["customer_profile", "updated_at"])
+        lead.on_road_price = vehicle_value
+        lead.save(update_fields=["customer_profile", "on_road_price", "updated_at"])
         w.save(update_fields=["data"])
         result = domain.operate(
             request,
@@ -661,8 +671,15 @@ class SalesPrescreen(APIView):
         )
         dti = obligations / max(income, Decimal("1")) * Decimal("100")
         foir = (obligations + estimated_emi) / max(income, Decimal("1")) * Decimal("100")
-        vehicle_value = lead.on_road_price
-        ltv = amount_value / max(vehicle_value, Decimal("1")) * Decimal("100")
+        vehicle_value = amount(
+            request.data.get("on_road_price", lead.on_road_price),
+            "vehicle on-road price",
+        )
+        domain.require(
+            vehicle_value > 0,
+            "Enter the vehicle on-road price to calculate loan-to-value.",
+        )
+        ltv = amount_value / vehicle_value * Decimal("100")
         policy = w.data.get("policy", {})
         max_dti = Decimal(str(policy.get("maxDti", 55)))
         max_ltv = Decimal(str(policy.get("maxLtv", 90)))

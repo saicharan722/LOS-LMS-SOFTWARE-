@@ -144,8 +144,8 @@ if EMAIL_USE_TLS and EMAIL_USE_SSL:
     raise ValueError("Configure SMTP_TLS or SMTP_SSL, not both.")
 EMAIL_TIMEOUT = int(os.environ.get("SMTP_TIMEOUT", "15"))
 SMTP_FROM = os.environ.get(
-    "SMTP_FROM", os.environ.get("DEFAULT_FROM_EMAIL", "")
-).strip()
+    "SMTP_FROM", os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
+).strip() or EMAIL_HOST_USER
 DEFAULT_FROM_EMAIL = SMTP_FROM or "POTLA FINANCE SOLUTIONS <no-reply@potla.example>"
 SMTP_TEST_TO = os.environ.get("SMTP_TEST_TO", "").strip()
 TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()

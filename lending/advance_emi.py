@@ -81,6 +81,9 @@ def settle_auto_payment_if_present(paid):
                 "Captured provider payment is not linked to its advance EMI order.",
                 409,
             )
+            from .customer_notifications import queue_emi_payment_email
+
+            queue_emi_payment_email(payment)
             return {
                 "payment_id": payment.pk,
                 "receipt_number": payment.receipt_number,
@@ -92,6 +95,9 @@ def settle_auto_payment_if_present(paid):
             "Advance EMI order was settled by a different payment.",
             409,
         )
+        from .customer_notifications import queue_emi_payment_email
+
+        queue_emi_payment_email(payment)
         return {
             "payment_id": payment.pk,
             "receipt_number": payment.receipt_number,
@@ -224,6 +230,9 @@ def settle_auto_payment_if_present(paid):
         before,
         after,
     )
+    from .customer_notifications import queue_emi_payment_email
+
+    queue_emi_payment_email(payment)
     return {
         "payment_id": payment.pk,
         "receipt_number": payment.receipt_number,

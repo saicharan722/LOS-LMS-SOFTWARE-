@@ -1,0 +1,19 @@
+POTLA FINANCE SOLUTIONS
+EMI Payment Received
+
+Hello {{ customer_name }},
+
+Your payment has been verified and applied to your loan repayment schedule.
+
+Loan account: {{ loan_account_number }}
+Application reference: {{ application_reference }}
+{% if installment_numbers %}EMI number(s): {% for number in installment_numbers %}{% if not forloop.first %}, {% endif %}{{ number }}{% endfor %}
+{% endif %}Amount received: INR {{ payment_amount }}
+Receipt number: {{ receipt_number }}
+{% if transaction_id %}Payment reference: {{ transaction_id }}
+{% endif %}Payment date: {{ event_date }}
+
+Your updated repayment schedule and downloadable receipt are available in the Customer Portal.
+
+Customer Support: {{ support_contact }}{% if support_email %}
+{{ support_email }}{% endif %}

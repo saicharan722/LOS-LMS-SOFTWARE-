@@ -6,8 +6,9 @@ from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.core import mail
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -21,10 +22,18 @@ from .models import (
     AutoPayment,
     AutoPaymentAllocation,
     AutoVehicle,
+    CustomerEmailNotification,
     Workspace,
 )
 
 
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    EMAIL_HOST="mail.example.test",
+    EMAIL_HOST_USER="smtp-test-user",
+    EMAIL_HOST_PASSWORD="smtp-test-password",
+    SMTP_FROM="POTLA Finance <no-reply@example.test>",
+)
 class CustomerEMIPaymentTests(TestCase):
     def setUp(self):
         cache.clear()
@@ -225,15 +234,16 @@ class CustomerEMIPaymentTests(TestCase):
             f'{order["order_id"]}|{self.payment_entity["id"]}'.encode(),
             hashlib.sha256,
         ).hexdigest()
-        result = self.api.post(
-            "/api/payments/emi/verify/",
-            {
-                "razorpay_order_id": order["order_id"],
-                "razorpay_payment_id": self.payment_entity["id"],
-                "razorpay_signature": signature,
-            },
-            format="json",
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            result = self.api.post(
+                "/api/payments/emi/verify/",
+                {
+                    "razorpay_order_id": order["order_id"],
+                    "razorpay_payment_id": self.payment_entity["id"],
+                    "razorpay_signature": signature,
+                },
+                format="json",
+            )
         self.assertEqual(result.status_code, 200, result.content)
         self.assertEqual(result.json()["status"], "SUCCESS")
         self.installment.refresh_from_db()
@@ -251,6 +261,14 @@ class CustomerEMIPaymentTests(TestCase):
         )
         self.assertEqual(receipt.status_code, 200)
         self.assertEqual(receipt["Content-Type"], "application/pdf")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.customer["email"]])
+        self.assertIn("EMI Payment Received", mail.outbox[0].subject)
+        self.assertIn("EMI-00000001", mail.outbox[0].body)
+        notification = CustomerEmailNotification.objects.get(
+            event_key=f'emi-payment-{result.json()["payment_id"]}'
+        )
+        self.assertEqual(notification.status, "sent")
 
     def test_invalid_signature_and_foreign_account_cannot_pay(self):
         unauthenticated = APIClient().post(
