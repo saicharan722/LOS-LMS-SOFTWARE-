@@ -64,6 +64,7 @@ class LoanApplicationVerification(models.Model):
 class CustomerEmailNotification(models.Model):
     EVENT_TYPES = [
         ("application_approved", "Loan application approved"),
+        ("document_verified", "Loan document verified"),
         ("loan_disbursed", "Loan disbursed"),
         ("emi_payment", "EMI payment received"),
     ]

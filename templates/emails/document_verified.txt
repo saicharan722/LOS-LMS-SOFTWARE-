@@ -1,0 +1,12 @@
+Hello {{ customer_name }},
+
+Your uploaded loan document has been verified.
+
+Application reference: {{ application_reference }}
+Document: {{ document_name }}
+Review date: {{ event_date }}
+
+Sign in to the POTLA Customer Portal to check your application status and any remaining requirements.
+
+Customer Support: {{ support_contact }}
+{% if support_email %}Support email: {{ support_email }}{% endif %}

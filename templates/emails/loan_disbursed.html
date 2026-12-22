@@ -6,21 +6,20 @@
         <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border-radius:12px;overflow:hidden">
           <tr><td style="padding:28px 32px;background:#142942;color:#fff;text-align:center">
             {% if has_logo %}<img src="cid:potla-logo" width="74" height="74" alt="POTLA FINANCE SOLUTIONS" style="display:block;margin:0 auto 12px">{% endif %}
-            <div style="font-size:20px;font-weight:bold;letter-spacing:.4px">POTLA FINANCE SOLUTIONS</div>
-            <div style="margin-top:5px;font-size:12px;letter-spacing:1px;color:#cbd7e5">LOS &amp; LMS</div>
+            <div style="font-size:20px;font-weight:bold">POTLA FINANCE SOLUTIONS</div>
+            <div style="margin-top:5px;font-size:12px;color:#cbd7e5">LOS &amp; LMS</div>
           </td></tr>
           <tr><td style="padding:32px">
-            <p style="margin:0 0 12px">Hello {{ customer_name }},</p>
-            <h1 style="margin:0 0 16px;font-size:22px">Your loan has been disbursed</h1>
-            <p style="margin:0 0 18px;line-height:1.6">We have received confirmation that the loan disbursement has completed.</p>
-            <div style="padding:18px;background:#f3f6fa;border-radius:8px;line-height:1.8">
-              <div><strong>Application reference:</strong> {{ application_reference }}</div>
-              <div><strong>Disbursed amount:</strong> INR {{ disbursement_amount }}</div>
-              {% if loan_account_number %}<div><strong>Loan account:</strong> {{ loan_account_number }}</div>{% endif %}
-              {% if disbursement_reference %}<div><strong>Bank reference:</strong> {{ disbursement_reference }}</div>{% endif %}
-              <div><strong>Disbursement date:</strong> {{ event_date }}</div>
-            </div>
-            <p style="margin:20px 0 0;line-height:1.6">Your repayment schedule is available in the Customer Portal.</p>
+            <p>Hello {{ customer_name }},</p>
+            <h1 style="font-size:22px">Your loan disbursement is confirmed</h1>
+            <p style="line-height:1.6">The bank has confirmed the disbursement. Your loan account and repayment schedule are available in the Customer Portal.</p>
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="8" style="background:#f3f6fa;border-radius:8px">
+              <tr><td>Application reference</td><td><strong>{{ application_reference }}</strong></td></tr>
+              <tr><td>Loan account</td><td><strong>{{ loan_account_number }}</strong></td></tr>
+              <tr><td>Disbursed amount</td><td><strong>INR {{ disbursed_amount }}</strong></td></tr>
+              <tr><td>Bank reference</td><td>{{ bank_reference }}</td></tr>
+              <tr><td>Disbursement date</td><td>{{ event_date }}</td></tr>
+            </table>
           </td></tr>
           <tr><td style="padding:20px 32px;background:#f8fafc;font-size:13px;line-height:1.6;color:#5d6e81">
             <strong style="color:#142942">Customer Support</strong><br>

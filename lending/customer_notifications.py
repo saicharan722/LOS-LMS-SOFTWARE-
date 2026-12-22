@@ -61,6 +61,7 @@ def queue_emi_payment_email(payment):
         .order_by("installment__installment_number")
     )
     application = payment.account.application
+    received_at = payment.received_at or timezone.now()
     queue_customer_email(
         workspace=payment.workspace,
         recipient_actor=application.owner,
@@ -77,14 +78,15 @@ def queue_emi_payment_email(payment):
             ],
             "payment_amount": str(payment.amount),
             "receipt_number": payment.receipt_number or "",
+            "payment_id": payment.provider_payment_id or "",
             "transaction_id": payment.provider_payment_id or "",
-            "event_date": (
-                timezone.localtime(payment.received_at).strftime(
-                    "%d %B %Y, %I:%M %p"
-                )
-                if payment.received_at
-                else timezone.localtime().strftime("%d %B %Y, %I:%M %p")
+            "payment_date": timezone.localtime(received_at).strftime(
+                "%d %B %Y, %I:%M %p"
             ),
+            "event_date": timezone.localtime(received_at).strftime(
+                "%d %B %Y, %I:%M %p"
+            ),
+            "outstanding_principal": str(payment.account.outstanding_principal),
         },
     )
 
@@ -145,6 +147,10 @@ def deliver_customer_email(notification_id):
             "customer_name": profile.get("name") or "Customer",
             "support_contact": settings.POTLA_CUSTOMER_SUPPORT,
             "support_email": settings.POTLA_OFFICIAL_EMAIL,
+            "event_date": notification.context.get(
+                "event_date",
+                timezone.localtime().strftime("%d %B %Y, %I:%M %p"),
+            ),
         }
         try:
             from .rest.application_otp import send_branded_email

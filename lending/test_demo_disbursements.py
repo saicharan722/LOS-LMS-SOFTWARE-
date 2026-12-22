@@ -9,7 +9,6 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.core.cache import cache
-from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -37,7 +36,6 @@ from .models import (
     DisbursementApproval,
     DisbursementHistory,
     DisbursementTransaction,
-    CustomerEmailNotification,
     LoanDisbursement,
     RazorpayWebhookEvent,
     Workspace,
@@ -49,11 +47,6 @@ from .rest.dealer_disbursements import encrypt_account
     DEMO_ENABLED=True,
     DEMO_PAYMENTS_ENABLED=True,
     DEMO_LMS_ENABLED=False,
-    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
-    EMAIL_HOST="mail.example.test",
-    EMAIL_HOST_USER="smtp-test-user",
-    EMAIL_HOST_PASSWORD="smtp-test-password",
-    SMTP_FROM="POTLA Finance <no-reply@example.test>",
 )
 class DemoDisbursementTests(TestCase):
     def setUp(self):
@@ -728,57 +721,6 @@ class DemoDisbursementTests(TestCase):
         self.assertEqual(case.status, "processing")
         self.assertEqual(provider_attempt.status, "processing")
         self.assertEqual(provider_attempt.provider_reference, "prior-provider-pending")
-
-    def test_confirmed_provider_disbursement_emails_customer_after_commit(self):
-        case = self.create_case()
-        customer = next(
-            profile
-            for profile in self.workspace.data["profiles"]
-            if profile["id"] == case.owner
-        )
-        customer["email"] = "disbursement-customer@example.test"
-        self.workspace.demo = False
-        self.workspace.save(update_fields=["demo", "data"])
-
-        class ProviderResponse:
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *_args):
-                return False
-
-            def read(self):
-                return b'{"status":"succeeded","provider_reference":"BANK-SETTLED-001"}'
-
-        with patch.dict(
-            os.environ,
-            {
-                "DISBURSEMENT_PROVIDER_URL": "https://provider.example.test",
-                "DISBURSEMENT_PROVIDER_TOKEN": "test-provider-token",
-            },
-        ), patch(
-            "lending.rest.disbursements.urlopen", return_value=ProviderResponse()
-        ), self.captureOnCommitCallbacks(execute=True):
-            response = self.api.post(
-                f"/api/v1/finance/disbursements/{case.pk}/execute/",
-                {
-                    "idempotency_key": "confirmed-email-disbursement-001",
-                    "beneficiary_reference": "SAMPLE-BENEFICIARY-001",
-                },
-                format="json",
-            )
-
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()["status"], "disbursed")
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(
-            mail.outbox[0].to, ["disbursement-customer@example.test"]
-        )
-        self.assertIn("BANK-SETTLED-001", mail.outbox[0].body)
-        notification = CustomerEmailNotification.objects.get(
-            event_type="loan_disbursed"
-        )
-        self.assertEqual(notification.status, "sent")
 
     def test_maker_checker_requires_a_different_finance_manager(self):
         case = self.create_case()

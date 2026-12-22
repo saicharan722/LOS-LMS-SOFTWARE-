@@ -1,17 +1,13 @@
-POTLA FINANCE SOLUTIONS
-Loan Application Approved
-
 Hello {{ customer_name }},
 
-Your loan application has received a positive credit decision. Review and accept the sanction terms in the Customer Portal to continue.
+Your loan application has been approved.
 
 Application reference: {{ application_reference }}
 Approved amount: INR {{ approved_amount }}
 Interest rate: {{ interest_rate }}%
 Tenure: {{ tenure_months }} months
-Approval date: {{ event_date }}
 
-Approval is subject to the sanction terms and any remaining verification requirements.
+Sign in to the POTLA Customer Portal to review the next steps and your sanction details. This approval is subject to the formal sanction and acceptance process.
 
-Customer Support: {{ support_contact }}{% if support_email %}
-{{ support_email }}{% endif %}
+Customer Support: {{ support_contact }}
+{% if support_email %}Support email: {{ support_email }}{% endif %}

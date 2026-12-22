@@ -37,6 +37,7 @@ from .models import (
 class CustomerEMIPaymentTests(TestCase):
     def setUp(self):
         cache.clear()
+        mail.outbox.clear()
         self.api = APIClient()
         self.api.get("/")
         self.csrf = self.api.cookies["csrftoken"].value
@@ -261,6 +262,10 @@ class CustomerEMIPaymentTests(TestCase):
         )
         self.assertEqual(receipt.status_code, 200)
         self.assertEqual(receipt["Content-Type"], "application/pdf")
+        self.assertIn(
+            b"POTLA FINANCE SOLUTIONS",
+            b"".join(receipt.streaming_content),
+        )
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, [self.customer["email"]])
         self.assertIn("EMI Payment Received", mail.outbox[0].subject)

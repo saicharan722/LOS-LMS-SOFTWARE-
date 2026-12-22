@@ -278,6 +278,7 @@ class ForeclosureClosureTests(TestCase):
         self.assertEqual(download.status_code, 200)
         pdf_bytes = b"".join(download.streaming_content)
         self.assertTrue(pdf_bytes.startswith(b"%PDF-"))
+        self.assertIn(b"POTLA FINANCE SOLUTIONS", pdf_bytes)
         certificate.refresh_from_db()
         self.assertRegex(certificate.document_hash, r"^[a-f0-9]{64}$")
         verified = self.api.get(
@@ -332,6 +333,7 @@ class ForeclosureClosureTests(TestCase):
         self.assertEqual(downloaded.status_code, 200)
         pdf_bytes = b"".join(downloaded.streaming_content)
         self.assertTrue(pdf_bytes.startswith(b"%PDF-"))
+        self.assertIn(b"POTLA FINANCE SOLUTIONS", pdf_bytes)
         letter = LoanSanctionLetter.objects.get(pk=issued.json()["letter_id"])
         self.assertRegex(letter.document_hash, r"^[a-f0-9]{64}$")
         verified = self.api.get(
@@ -480,6 +482,19 @@ class ForeclosureClosureTests(TestCase):
         self.api.credentials(HTTP_AUTHORIZATION="Bearer "+login.json()["access"])
         calculate = self.api.post("/api/finance/foreclosure/calculate/", {"request_id":created.json()["request_id"]}, format="json")
         self.assertEqual(calculate.status_code,200,calculate.content)
+        self.client_login(
+            self.customer,
+            "ForeclosurePassword2026",
+            "customer",
+        )
+        statement_response = self.api.get(
+            f'/api/lms/foreclosure/statement/{created.json()["request_id"]}/'
+        )
+        self.assertEqual(statement_response.status_code, 200, statement_response.content)
+        self.assertEqual(
+            statement_response.json()["company"],
+            "POTLA FINANCE SOLUTIONS",
+        )
         statement = ForeclosureRequest.objects.get(pk=created.json()["request_id"]).calculation
         self.assertEqual(statement.foreclosure_charges,Decimal("1000.00"))
         self.assertEqual(statement.applicable_tax,Decimal("180.00"))

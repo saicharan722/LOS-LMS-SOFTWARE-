@@ -359,6 +359,11 @@ urlpatterns = [
     path("auto-loans/emi/calculate/", EMICalculate.as_view()),
     path("auto-loans/down-payment/calculate/", DownPaymentCalculate.as_view()),
     path("auto-loans/charges/calculate/", ChargesCalculate.as_view()),
+    path(
+        "auto-loans/applications/<str:identifier>/approve/",
+        AutoApplicationAction.as_view(),
+        {"operation": "approve"},
+    ),
     path("auto-loans/applications/", LenderApplications.as_view()),
     path("auto-loans/applications/<str:application_id>/", LenderApplications.as_view()),
     path("auto-loans/applications/<str:application_id>/tracking/", LenderApplications.as_view()),

@@ -22,3 +22,6 @@ db.sqlite3
 .vscode/
 media/
 staticfiles/
+backups/
+*.dump
+.pgpass

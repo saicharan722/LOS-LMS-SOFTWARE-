@@ -538,7 +538,7 @@ class ForeclosureStatement(APIView):
             {},
         )
         return Response({
-            "company": "Varun Motors Pvt. Ltd.",
+            "company": "POTLA FINANCE SOLUTIONS",
             "statement_number": calculation.statement_number,
             "request_number": foreclosure.request_number,
             "customer_name": customer.get("name", "Customer"),
@@ -1144,6 +1144,8 @@ class SanctionLetterDownload(APIView):
             topMargin=42,
             bottomMargin=50,
         )
+        doc.author = "POTLA FINANCE SOLUTIONS"
+        doc.title = "Loan Sanction Letter"
         verification_url = request.build_absolute_uri(
             f"/api/documents/verify/{letter.verification_token}/"
         )
@@ -1831,6 +1833,11 @@ class CertificateDownload(APIView):
                     content_type="application/pdf",
                 )
         out = io.BytesIO()
+        title = (
+            "NO DUES CERTIFICATE"
+            if certificate.certificate_type == "NDC"
+            else "NO OBJECTION CERTIFICATE (NOC)"
+        )
         doc = SimpleDocTemplate(
             out,
             pagesize=A4,
@@ -1839,8 +1846,9 @@ class CertificateDownload(APIView):
             topMargin=42,
             bottomMargin=50,
         )
+        doc.author = "POTLA FINANCE SOLUTIONS"
+        doc.title = title
         styles = document_styles()
-        title = "NO DUES CERTIFICATE" if certificate.certificate_type == "NDC" else "NO OBJECTION CERTIFICATE (NOC)"
         verification_url = request.build_absolute_uri(
             f"/api/lms/certificates/verify/{certificate.verification_token}/"
         )

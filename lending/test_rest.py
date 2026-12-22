@@ -16,6 +16,9 @@ from .models import Membership
 @override_settings(
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     EMAIL_HOST="mail.example.test",
+    EMAIL_HOST_USER="smtp-test-user",
+    EMAIL_HOST_PASSWORD="smtp-test-password",
+    SMTP_FROM="POTLA Finance <no-reply@example.test>",
 )
 class UnifiedRestTests(TestCase):
     def setUp(self):
@@ -153,10 +156,13 @@ class UnifiedRestTests(TestCase):
 
     def test_rest_los_to_lms(self):
         self.role("Customer")
+        workspace = Membership.objects.select_related("workspace").get(
+            actor=self.admin["me"]["id"], workspace__demo=True
+        ).workspace
         app = self.ok(
             "applications/",
             {
-                "product": "PR-100",
+                "product": self.admin["products"][0]["id"],
                 "amount": 700000,
                 "tenure": 84,
                 "employment": "Salaried",
@@ -198,16 +204,24 @@ class UnifiedRestTests(TestCase):
             403,
         )
         self.role("Credit Manager")
-        self.ok(
-            f"applications/{rid}/decision/",
-            {
-                "decision": "Approved",
-                "amount": 650000,
-                "rate": 8.5,
-                "tenure": 84,
-                "note": "Income and affordability checks satisfied.",
-            },
-        )
+        workspace.demo = False
+        workspace.save(update_fields=["demo"])
+        with self.captureOnCommitCallbacks(execute=True):
+            self.ok(
+                f"applications/{rid}/decision/",
+                {
+                    "decision": "Approved",
+                    "amount": 650000,
+                    "rate": 8.5,
+                    "tenure": 84,
+                    "note": "Income and affordability checks satisfied.",
+                },
+            )
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(rid, mail.outbox[0].body)
+        self.assertIn("Loan Application Approved", mail.outbox[0].subject)
+        workspace.demo = True
+        workspace.save(update_fields=["demo"])
         self.ok(
             f"applications/{rid}/sanction/",
             {"terms": "Monthly reducing-balance repayment under the signed agreement."},
@@ -215,14 +229,22 @@ class UnifiedRestTests(TestCase):
         self.role("Customer")
         self.ok(f"applications/{rid}/accept/", {})
         self.role("Finance Manager")
-        dis = self.ok(
-            f"applications/{rid}/disburse/",
-            {
-                "bankReference": "DEMO-PAY-10922",
-                "settledOn": date.today().isoformat(),
-                "fundsTransferred": True,
-            },
-        )
+        workspace.demo = False
+        workspace.save(update_fields=["demo"])
+        with self.captureOnCommitCallbacks(execute=True):
+            dis = self.ok(
+                f"applications/{rid}/disburse/",
+                {
+                    "bankReference": "DEMO-PAY-10922",
+                    "settledOn": date.today().isoformat(),
+                    "fundsTransferred": True,
+                },
+            )
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn(rid, mail.outbox[1].body)
+        self.assertIn("Loan Disbursement Confirmed", mail.outbox[1].subject)
+        workspace.demo = True
+        workspace.save(update_fields=["demo"])
         a = next(x for x in dis["data"]["applications"] if x["id"] == rid)
         self.assertEqual(a["outstanding"], 650000)
         self.role("Customer")

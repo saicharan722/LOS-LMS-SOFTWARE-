@@ -6,23 +6,22 @@
         <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border-radius:12px;overflow:hidden">
           <tr><td style="padding:28px 32px;background:#142942;color:#fff;text-align:center">
             {% if has_logo %}<img src="cid:potla-logo" width="74" height="74" alt="POTLA FINANCE SOLUTIONS" style="display:block;margin:0 auto 12px">{% endif %}
-            <div style="font-size:20px;font-weight:bold;letter-spacing:.4px">POTLA FINANCE SOLUTIONS</div>
-            <div style="margin-top:5px;font-size:12px;letter-spacing:1px;color:#cbd7e5">LOS &amp; LMS</div>
+            <div style="font-size:20px;font-weight:bold">POTLA FINANCE SOLUTIONS</div>
+            <div style="margin-top:5px;font-size:12px;color:#cbd7e5">LOS &amp; LMS</div>
           </td></tr>
           <tr><td style="padding:32px">
-            <p style="margin:0 0 12px">Hello {{ customer_name }},</p>
-            <h1 style="margin:0 0 16px;font-size:22px">Your EMI payment was received</h1>
-            <p style="margin:0 0 18px;line-height:1.6">Your payment has been verified and applied to your loan repayment schedule.</p>
-            <div style="padding:18px;background:#f3f6fa;border-radius:8px;line-height:1.8">
-              <div><strong>Loan account:</strong> {{ loan_account_number }}</div>
-              <div><strong>Application reference:</strong> {{ application_reference }}</div>
-              {% if installment_numbers %}<div><strong>EMI number(s):</strong> {% for number in installment_numbers %}{% if not forloop.first %}, {% endif %}{{ number }}{% endfor %}</div>{% endif %}
-              <div><strong>Amount received:</strong> INR {{ payment_amount }}</div>
-              <div><strong>Receipt number:</strong> {{ receipt_number }}</div>
-              {% if transaction_id %}<div><strong>Payment reference:</strong> {{ transaction_id }}</div>{% endif %}
-              <div><strong>Payment date:</strong> {{ event_date }}</div>
-            </div>
-            <p style="margin:20px 0 0;line-height:1.6">Your updated repayment schedule and downloadable receipt are available in the Customer Portal.</p>
+            <p>Hello {{ customer_name }},</p>
+            <h1 style="font-size:22px">Your EMI payment is confirmed</h1>
+            <p style="line-height:1.6">We have received and recorded your payment. A downloadable receipt is available in Payment History in the Customer Portal.</p>
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="8" style="background:#f3f6fa;border-radius:8px">
+              <tr><td>Receipt number</td><td><strong>{{ receipt_number }}</strong></td></tr>
+              <tr><td>Loan account</td><td><strong>{{ loan_account_number }}</strong></td></tr>
+              <tr><td>EMI number(s)</td><td>{{ installment_numbers|join:", " }}</td></tr>
+              <tr><td>Amount received</td><td><strong>INR {{ payment_amount }}</strong></td></tr>
+              <tr><td>Payment date</td><td>{{ payment_date }}</td></tr>
+              <tr><td>Transaction ID</td><td>{{ payment_id }}</td></tr>
+              <tr><td>Remaining principal</td><td>INR {{ outstanding_principal }}</td></tr>
+            </table>
           </td></tr>
           <tr><td style="padding:20px 32px;background:#f8fafc;font-size:13px;line-height:1.6;color:#5d6e81">
             <strong style="color:#142942">Customer Support</strong><br>

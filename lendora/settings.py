@@ -1,4 +1,4 @@
-"""Environment-based settings. SQLite is for local evaluation; PostgreSQL is supported."""
+"""Environment-based settings; PostgreSQL is the default database backend."""
 
 import os
 import secrets
@@ -71,29 +71,66 @@ TEMPLATES = [
     }
 ]
 WSGI_APPLICATION = "lendora.wsgi.application"
-url = os.environ.get("DATABASE_URL", "")
-if url:
-    u = urlparse(url)
-    if u.scheme not in ("postgres", "postgresql"):
-        raise ValueError("DATABASE_URL must be a PostgreSQL connection URL")
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": unquote(u.path[1:]),
-            "USER": unquote(u.username or ""),
-            "PASSWORD": unquote(u.password or ""),
-            "HOST": u.hostname,
-            "PORT": u.port or 5432,
-            "CONN_MAX_AGE": 60,
-        }
-    }
+database_url = os.environ.get("DATABASE_URL", "").strip()
+db_engine = os.environ.get(
+   "DB_ENGINE", "django.db.backends.postgresql"
+).strip()
+if database_url:
+   parsed_database_url = urlparse(database_url)
+   if parsed_database_url.scheme not in ("postgres", "postgresql"):
+       raise ValueError("DATABASE_URL must be a PostgreSQL connection URL")
+   db_engine = "django.db.backends.postgresql"
+
+if db_engine == "django.db.backends.postgresql":
+   if database_url:
+       db_name = unquote(parsed_database_url.path.lstrip("/"))
+       db_user = unquote(parsed_database_url.username or "")
+       db_password = unquote(parsed_database_url.password or "")
+       db_host = parsed_database_url.hostname or ""
+       db_port = str(parsed_database_url.port or 5432)
+   else:
+       db_name = os.environ.get("DB_NAME", "potla_los_lms").strip()
+       db_user = os.environ.get("DB_USER", "potla_admin").strip()
+       db_password = os.environ.get("DB_PASSWORD", "")
+       db_host = os.environ.get("DB_HOST", "127.0.0.1").strip()
+       db_port = os.environ.get("DB_PORT", "5432").strip()
+
+   connect_timeout = int(os.environ.get("DB_CONNECT_TIMEOUT", "10"))
+   connection_options = {
+       "connect_timeout": connect_timeout,
+       "application_name": "potla-los-lms",
+       "sslmode": os.environ.get(
+           "DB_SSLMODE", "prefer" if DEBUG else "require"
+       ).strip(),
+   }
+   DATABASES = {
+       "default": {
+           "ENGINE": db_engine,
+           "NAME": db_name,
+           "USER": db_user,
+           "PASSWORD": db_password,
+           "HOST": db_host,
+           "PORT": db_port,
+           "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
+           "CONN_HEALTH_CHECKS": True,
+           "OPTIONS": connection_options,
+       }
+   }
+elif db_engine == "django.db.backends.sqlite3":
+   DATABASES = {
+       "default": {
+           "ENGINE": db_engine,
+           "NAME": os.environ.get(
+               "DB_NAME", str(BASE_DIR / "local.sqlite3")
+           ),
+           "OPTIONS": {"timeout": int(os.environ.get("DB_CONNECT_TIMEOUT", "10"))},
+       }
+   }
 else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "local.sqlite3",
-        }
-    }
+   raise ValueError(
+       "DB_ENGINE must be django.db.backends.postgresql or "
+       "django.db.backends.sqlite3."
+   )
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
@@ -144,7 +181,7 @@ if EMAIL_USE_TLS and EMAIL_USE_SSL:
     raise ValueError("Configure SMTP_TLS or SMTP_SSL, not both.")
 EMAIL_TIMEOUT = int(os.environ.get("SMTP_TIMEOUT", "15"))
 SMTP_FROM = os.environ.get(
-    "SMTP_FROM", os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
+    "SMTP_FROM", os.environ.get("DEFAULT_FROM_EMAIL", "")
 ).strip() or EMAIL_HOST_USER
 DEFAULT_FROM_EMAIL = SMTP_FROM or "POTLA FINANCE SOLUTIONS <no-reply@potla.example>"
 SMTP_TEST_TO = os.environ.get("SMTP_TEST_TO", "").strip()

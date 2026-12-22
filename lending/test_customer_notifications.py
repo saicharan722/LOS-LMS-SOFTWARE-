@@ -6,6 +6,9 @@ from rest_framework.test import APIClient
 
 from .customer_notifications import queue_customer_email
 from .models import (
+    AutoLoanApplication,
+    AutoLoanProduct,
+    AutoVehicle,
     CustomerEmailNotification,
     Membership,
     Workspace,
@@ -116,22 +119,88 @@ class CustomerEmailNotificationTests(TestCase):
         self.assertEqual(notification.attempts, 2)
         self.assertEqual(len(mail.outbox), 1)
 
-    def test_legacy_credit_approval_emails_customer_after_commit(self):
-        def switch_role(role):
-            response = self.api.post(
-                "/api/v1/workspace/role/", {"role": role}, format="json"
+    def test_modern_credit_approval_emails_customer_after_commit(self):
+        product = AutoLoanProduct.objects.create(
+            workspace=self.workspace,
+            code="email-notification-auto-loan",
+            name="Email Notification Auto Loan",
+            product_type="new_car",
+            minimum_amount=100000,
+            maximum_amount=1000000,
+            interest_rate=9,
+            minimum_tenure_months=12,
+            maximum_tenure_months=84,
+        )
+        vehicle = AutoVehicle.objects.create(
+            workspace=self.workspace,
+            owner=self.customer["id"],
+            category="new_car",
+            manufacturer="Sample",
+            model="Email Notification Vehicle",
+            manufacturing_year=2025,
+            condition="new",
+            fuel_type="petrol",
+            on_road_price=800000,
+            invoice_value=750000,
+        )
+        application = AutoLoanApplication.objects.create(
+            workspace=self.workspace,
+            product=product,
+            vehicle=vehicle,
+            owner=self.customer["id"],
+            branch="Hyderabad",
+            employment_type="salaried",
+            monthly_net_income=80000,
+            requested_amount=500000,
+            requested_tenure_months=60,
+            down_payment=300000,
+            status="credit_assessment",
+        )
+        manager = self.api.post(
+            "/api/v1/workspace/role/", {"role": "Credit Manager"}, format="json"
+        )
+        self.assertEqual(manager.status_code, 200, manager.content)
+        self.api.credentials(
+            HTTP_AUTHORIZATION="Bearer " + manager.json()["access"]
+        )
+        self.workspace.demo = False
+        self.workspace.save(update_fields=["demo"])
+        with self.captureOnCommitCallbacks(execute=True):
+            approved = self.api.post(
+                f"/api/v1/auto-loans/applications/{application.application_number}/approve/",
+                {
+                    "approved_amount": "450000",
+                    "interest_rate": "8.75",
+                    "tenure_months": 48,
+                    "remarks": "Credit review completed.",
+                },
+                format="json",
             )
-            self.assertEqual(response.status_code, 200, response.content)
-            self.api.credentials(
-                HTTP_AUTHORIZATION="Bearer " + response.json()["access"]
-            )
-            return response.json()["data"]
 
-        customer = switch_role("Customer")
+        self.assertEqual(approved.status_code, 200, approved.content)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.customer["email"]])
+        self.assertIn(application.application_number, mail.outbox[0].body)
+        self.assertEqual(
+            CustomerEmailNotification.objects.get(
+                event_type="application_approved"
+            ).status,
+            "sent",
+        )
+
+    def test_verified_customer_document_emails_after_commit(self):
+        customer_role = self.api.post(
+            "/api/v1/workspace/role/", {"role": "Customer"}, format="json"
+        )
+        self.assertEqual(customer_role.status_code, 200, customer_role.content)
+        self.api.credentials(
+            HTTP_AUTHORIZATION="Bearer " + customer_role.json()["access"]
+        )
+        customer_data = customer_role.json()["data"]
         application = self.api.post(
             "/api/v1/applications/",
             {
-                "product": customer["products"][0]["id"],
+                "product": customer_data["products"][0]["id"],
                 "amount": 500000,
                 "tenure": 60,
                 "employment": "Salaried",
@@ -145,7 +214,7 @@ class CustomerEmailNotificationTests(TestCase):
         )
         self.assertEqual(application.status_code, 201, application.content)
         reference = application.json()["reference"]
-        document = self.api.post(
+        uploaded = self.api.post(
             "/api/v1/documents/",
             {
                 "app": reference,
@@ -156,49 +225,31 @@ class CustomerEmailNotificationTests(TestCase):
             },
             format="multipart",
         )
-        self.assertEqual(document.status_code, 201, document.content)
-        document_id = document.json()["data"]["documents"][0]["id"]
-        switch_role("Loan Officer")
-        reviewed = self.api.post(
-            f"/api/v1/documents/{document_id}/review/",
-            {"status": "Verified", "note": "Identity evidence confirmed."},
-            format="json",
+        self.assertEqual(uploaded.status_code, 201, uploaded.content)
+        document_id = uploaded.json()["data"]["documents"][0]["id"]
+
+        loan_officer = self.api.post(
+            "/api/v1/workspace/role/", {"role": "Loan Officer"}, format="json"
         )
-        self.assertEqual(reviewed.status_code, 200, reviewed.content)
-        for _ in range(5):
-            progressed = self.api.post(
-                f"/api/v1/applications/{reference}/advance/",
-                {
-                    "score": 782,
-                    "recommended": 450000,
-                    "note": "Checks completed for credit review.",
-                },
-                format="json",
-            )
-            self.assertEqual(progressed.status_code, 200, progressed.content)
-        switch_role("Credit Manager")
+        self.assertEqual(loan_officer.status_code, 200, loan_officer.content)
+        self.api.credentials(
+            HTTP_AUTHORIZATION="Bearer " + loan_officer.json()["access"]
+        )
         self.workspace.demo = False
         self.workspace.save(update_fields=["demo"])
+
         with self.captureOnCommitCallbacks(execute=True):
-            approved = self.api.post(
-                f"/api/v1/applications/{reference}/decision/",
-                {
-                    "decision": "Approved",
-                    "amount": 450000,
-                    "rate": 8.75,
-                    "tenure": 48,
-                    "note": "Credit review completed.",
-                },
+            reviewed = self.api.post(
+                f"/api/v1/documents/{document_id}/review/",
+                {"status": "Verified", "note": "Identity evidence confirmed."},
                 format="json",
             )
 
-        self.assertEqual(approved.status_code, 200, approved.content)
+        self.assertEqual(reviewed.status_code, 200, reviewed.content)
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, [self.customer["email"]])
         self.assertIn(reference, mail.outbox[0].body)
-        self.assertEqual(
-            CustomerEmailNotification.objects.get(
-                event_type="application_approved"
-            ).status,
-            "sent",
+        notification = CustomerEmailNotification.objects.get(
+            event_type="document_verified"
         )
+        self.assertEqual(notification.status, "sent")

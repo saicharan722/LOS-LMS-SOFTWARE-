@@ -257,9 +257,6 @@ def settle_regular_emi_payment_if_present(paid):
             "EMI payment was already settled by a different payment.",
             409,
         )
-        from ..customer_notifications import queue_emi_payment_email
-
-        queue_emi_payment_email(payment)
         return {
             "payment_id": payment.pk,
             "receipt_number": payment.receipt_number,

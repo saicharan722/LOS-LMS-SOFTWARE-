@@ -51,7 +51,7 @@ def smtp_configured():
     ]
     if missing:
         logger.error(
-            "SMTP email delivery is not configured; missing=%s",
+            "Application SMTP delivery is not configured; missing=%s",
             ",".join(missing),
         )
     domain.require(
@@ -96,7 +96,7 @@ def send_branded_email(address, subject, template_name, context, message_key):
         try:
             if EmailMultiAlternatives.send(message, fail_silently=False) != 1:
                 raise smtplib.SMTPException("SMTP accepted no recipient.")
-            logger.info("POTLA customer email sent.")
+            logger.info("POTLA application email sent.")
             return
         except smtplib.SMTPAuthenticationError as exc:
             logger.error("SMTP authentication failed during application email delivery.")
@@ -121,7 +121,7 @@ def send_branded_email(address, subject, template_name, context, message_key):
                 time.sleep(0.25)
                 continue
             logger.error(
-                "SMTP customer email delivery failed; error_type=%s smtp_code=%s",
+                "SMTP application email delivery failed; error_type=%s smtp_code=%s",
                 type(exc).__name__,
                 smtp_code,
             )

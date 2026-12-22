@@ -903,7 +903,7 @@ document.addEventListener("click", async (e) => {
       );
       modal(
         "Foreclosure statement",
-        `<p class="modal-intro">${esc(statement.statement_number)} · ${esc(statement.account_number)}</p><div class="detail-grid"><div><small>Outstanding principal</small><strong>${esc(statement.outstanding_principal)}</strong></div><div><small>Accrued interest</small><strong>${esc(statement.accrued_interest)}</strong></div><div><small>Charges and tax</small><strong>${esc(statement.foreclosure_charges)} + ${esc(statement.applicable_tax)}</strong></div><div><small>Total payable</small><strong>${esc(statement.total_foreclosure_amount)}</strong></div><div><small>Valid until</small><strong>${esc(statement.valid_until)}</strong></div></div>${statement.expired ? '<p class="form-help">This statement has expired. Ask the finance team to recalculate it.</p>' : ""}`,
+        `<p class="modal-intro"><strong>${esc(statement.company)}</strong><br>${esc(statement.statement_number)} · ${esc(statement.account_number)}</p><div class="detail-grid"><div><small>Outstanding principal</small><strong>${esc(statement.outstanding_principal)}</strong></div><div><small>Accrued interest</small><strong>${esc(statement.accrued_interest)}</strong></div><div><small>Charges and tax</small><strong>${esc(statement.foreclosure_charges)} + ${esc(statement.applicable_tax)}</strong></div><div><small>Total payable</small><strong>${esc(statement.total_foreclosure_amount)}</strong></div><div><small>Valid until</small><strong>${esc(statement.valid_until)}</strong></div></div>${statement.expired ? '<p class="form-help">This statement has expired. Ask the finance team to recalculate it.</p>' : ""}`,
         "FORECLOSURE QUOTE",
       );
     } catch (error) {

@@ -6,9 +6,8 @@ from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
-from django.core import mail
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -23,18 +22,10 @@ from .models import (
     AutoPaymentAllocation,
     AutoPaymentAttempt,
     AutoVehicle,
-    CustomerEmailNotification,
     Workspace,
 )
 
 
-@override_settings(
-    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
-    EMAIL_HOST="mail.example.test",
-    EMAIL_HOST_USER="smtp-test-user",
-    EMAIL_HOST_PASSWORD="smtp-test-password",
-    SMTP_FROM="POTLA Finance <no-reply@example.test>",
-)
 class AdvanceEMIPaymentTests(TestCase):
     def setUp(self):
         cache.clear()
@@ -294,20 +285,19 @@ class AdvanceEMIPaymentTests(TestCase):
             "razorpay_payment_id": self.capture["id"],
             "razorpay_signature": signature,
         }
-        with self.captureOnCommitCallbacks(execute=True):
-            confirmed = self.api.post(
-                "/api/v1/advance-emi/confirm/",
-                body,
-                format="json",
-                HTTP_X_CSRFTOKEN=self.csrf,
-            )
-            self.assertEqual(confirmed.status_code, 200, confirmed.content)
-            replay = self.api.post(
-                "/api/v1/advance-emi/confirm/",
-                body,
-                format="json",
-                HTTP_X_CSRFTOKEN=self.csrf,
-            )
+        confirmed = self.api.post(
+            "/api/v1/advance-emi/confirm/",
+            body,
+            format="json",
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(confirmed.status_code, 200, confirmed.content)
+        replay = self.api.post(
+            "/api/v1/advance-emi/confirm/",
+            body,
+            format="json",
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
         self.assertEqual(replay.status_code, 200, replay.content)
 
         payment.refresh_from_db()
@@ -328,13 +318,6 @@ class AdvanceEMIPaymentTests(TestCase):
             ).count(),
             2,
         )
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, [self.customer["email"]])
-        self.assertIn("5, 6", mail.outbox[0].body)
-        notification = CustomerEmailNotification.objects.get(
-            event_key=f"emi-payment-{payment.pk}"
-        )
-        self.assertEqual(notification.status, "sent")
 
     def test_wrong_signature_and_failed_gateway_event_do_not_pay_schedule(self):
         initiated = self.initiate(numbers=(5,), key="advance-emi-idem-fail")

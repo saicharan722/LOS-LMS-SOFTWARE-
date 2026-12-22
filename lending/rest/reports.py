@@ -16,13 +16,21 @@ from ..finance import next_due
 from .api import Resource
 
 
-def report_file(title, columns, rows, subtitle, fmt, filename, brand="Lendora"):
+def report_file(
+    title,
+    columns,
+    rows,
+    subtitle,
+    fmt,
+    filename,
+    brand="POTLA FINANCE SOLUTIONS",
+):
     out = io.BytesIO()
     require(fmt in ("pdf", "xlsx"), "Choose PDF or Excel.")
     if fmt == "xlsx":
         wb = Workbook()
         ws = wb.active
-        ws.title = "Lendora report"
+        ws.title = "POTLA report"
         ws.append([title])
         ws.append([subtitle])
         ws.append(columns)
@@ -61,6 +69,8 @@ def report_file(title, columns, rows, subtitle, fmt, filename, brand="Lendora"):
             topMargin=36,
             bottomMargin=34,
         )
+        doc.author = brand
+        doc.title = title
         styles = getSampleStyleSheet()
         label = ParagraphStyle(
             "brand",
@@ -358,8 +368,6 @@ class Reports(Resource):
             rows,
             sub,
             fmt,
-            ("POTLA-" if kind == "sanction" else "Lendora-")
-            + kind
-            + ("-" + key if key else ""),
-            brand="POTLA FINANCE SOLUTIONS" if kind == "sanction" else "Lendora",
+            "POTLA-" + kind + ("-" + key if key else ""),
+            brand="POTLA FINANCE SOLUTIONS",
         )

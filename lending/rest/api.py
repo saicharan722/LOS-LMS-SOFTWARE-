@@ -429,6 +429,82 @@ class ApplicationAction(Resource):
             )
         with transaction.atomic():
             result = self.act(r, actions[operation], {**r.data, "id": identifier})
+            if operation == "disburse":
+                workspace = Workspace.objects.get(pk=r.lending_identity[0])
+                if not workspace.demo:
+                    application = next(
+                        (
+                            item
+                            for item in workspace.data.get("applications", [])
+                            if item.get("id") == identifier
+                        ),
+                        None,
+                    )
+                    disbursement = next(
+                        (
+                            item
+                            for item in workspace.data.get("finance", {}).get(
+                                "disbursements", []
+                            )
+                            if item.get("loan") == identifier
+                        ),
+                        None,
+                    )
+                    if application and disbursement:
+                        from ..customer_notifications import queue_customer_email
+
+                        queue_customer_email(
+                            workspace=workspace,
+                            recipient_actor=application.get("owner"),
+                            event_key=f"legacy-loan-disbursed-{identifier}",
+                            event_type="loan_disbursed",
+                            subject="POTLA FINANCE SOLUTIONS – Loan Disbursement Confirmed",
+                            template_name="loan_disbursed",
+                            context={
+                                "application_reference": identifier,
+                                "loan_account_number": identifier,
+                                "disbursed_amount": str(disbursement.get("amount", "")),
+                                "bank_reference": disbursement.get("reference", ""),
+                                "event_date": timezone.localtime().strftime(
+                                    "%d %B %Y, %I:%M %p"
+                                ),
+                            },
+                        )
+            if (
+                operation == "decision"
+                and r.data.get("decision") == "Approved"
+            ):
+                workspace = Workspace.objects.get(pk=r.lending_identity[0])
+                application = next(
+                    (
+                        item
+                        for item in workspace.data.get("applications", [])
+                        if item.get("id") == identifier
+                    ),
+                    None,
+                )
+                if application:
+                    from ..customer_notifications import queue_customer_email
+
+                    queue_customer_email(
+                        workspace=workspace,
+                        recipient_actor=application.get("owner"),
+                        event_key=f"legacy-application-approved-{identifier}",
+                        event_type="application_approved",
+                        subject="POTLA FINANCE SOLUTIONS – Loan Application Approved",
+                        template_name="application_approved",
+                        context={
+                            "application_reference": identifier,
+                            "approved_amount": application.get(
+                                "recommended", application.get("amount", "")
+                            ),
+                            "interest_rate": application.get("rate", ""),
+                            "tenure_months": application.get("tenure", ""),
+                            "event_date": timezone.localtime().strftime(
+                                "%d %B %Y, %I:%M %p"
+                            ),
+                        },
+                    )
             if operation == "sanction":
                 w = Workspace.objects.select_for_update().get(pk=r.lending_identity[0])
                 a = next(x for x in w.data["applications"] if x["id"] == identifier)
@@ -496,7 +572,39 @@ class DocumentFile(Resource):
 
 class DocumentReview(Resource):
     def post(self, r, identifier):
-        return Response(self.act(r, "verify_document", {**r.data, "id": identifier}))
+        wid, _actor = r.lending_identity
+        with transaction.atomic():
+            workspace = Workspace.objects.select_for_update().get(pk=wid)
+            document = next(
+                (
+                    item
+                    for item in workspace.data.get("documents", [])
+                    if item.get("id") == identifier
+                ),
+                None,
+            )
+            domain.require(document, "Document not found.", 404)
+            was_verified = document.get("status") == "Verified"
+            result = self.act(r, "verify_document", {**r.data, "id": identifier})
+            if r.data.get("status") == "Verified" and not was_verified:
+                from ..customer_notifications import queue_customer_email
+
+                queue_customer_email(
+                    workspace=workspace,
+                    recipient_actor=document.get("owner"),
+                    event_key=f"document-verified-{identifier}",
+                    event_type="document_verified",
+                    subject="POTLA FINANCE SOLUTIONS – Loan Document Verified",
+                    template_name="document_verified",
+                    context={
+                        "application_reference": document.get("app", ""),
+                        "document_name": document.get("name", "Loan document"),
+                        "event_date": timezone.localtime().strftime(
+                            "%d %B %Y, %I:%M %p"
+                        ),
+                    },
+                )
+            return Response(result)
 
 
 class Tickets(Resource):

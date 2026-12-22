@@ -628,26 +628,6 @@ def operate(request, action, b, application_reference=None):
                     )
                     a["emi"] = emi(a["recommended"], a["rate"], a["tenure"])
                 a["stage"] = b["decision"]
-                if b["decision"] == "Approved":
-                    from .customer_notifications import queue_customer_email
-
-                    queue_customer_email(
-                        workspace=w,
-                        recipient_actor=a["owner"],
-                        event_key=f"application-approved-{target}",
-                        event_type="application_approved",
-                        subject="POTLA FINANCE SOLUTIONS – Loan Application Approved",
-                        template_name="application_approved",
-                        context={
-                            "application_reference": target,
-                            "approved_amount": str(a["recommended"]),
-                            "interest_rate": str(a["rate"]),
-                            "tenure_months": a["tenure"],
-                            "event_date": datetime.now(timezone.utc).strftime(
-                                "%d %B %Y, %I:%M %p UTC"
-                            ),
-                        },
-                    )
             elif action == "sanction":
                 allow("Credit Manager", "Administrator")
                 approved_history = any(
@@ -691,29 +671,6 @@ def operate(request, action, b, application_reference=None):
                     d, a, {**me, "role": role}, b, w.demo
                 )
                 extra["reference"] = rid
-                if not w.demo:
-                    disbursement = next(
-                        item
-                        for item in d["finance"]["disbursements"]
-                        if item["id"] == rid
-                    )
-                    from .customer_notifications import queue_customer_email
-
-                    queue_customer_email(
-                        workspace=w,
-                        recipient_actor=a["owner"],
-                        event_key=f"legacy-loan-disbursed-{rid}",
-                        event_type="loan_disbursed",
-                        subject="POTLA FINANCE SOLUTIONS – Loan Disbursed Successfully",
-                        template_name="loan_disbursed",
-                        context={
-                            "application_reference": target,
-                            "disbursement_amount": str(disbursement["amount"]),
-                            "loan_account_number": "",
-                            "disbursement_reference": disbursement["reference"],
-                            "event_date": disbursement["settledOn"],
-                        },
-                    )
             elif action == "resubmit":
                 allow("Customer", "Sales Officer")
                 if role == "Sales Officer":
