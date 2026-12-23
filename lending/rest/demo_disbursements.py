@@ -220,7 +220,7 @@ def scoped_case(workspace, branch, case_id, lock=False):
         "application__vehicle__dealer",
     )
     if lock:
-        queryset = queryset.select_for_update()
+        queryset = queryset.select_for_update(of=("self",))
     case = queryset.first()
     domain.require(case, "Disbursement case not found.", 404)
     return case
@@ -1047,7 +1047,7 @@ def create_demo_payment(request, workspace, actor, case):
         beneficiary=beneficiary,
         attempt_number=attempt,
         idempotency_key=idempotency_key,
-        transaction_reference="DEMO-DISB-TMP-" + uuid4().hex.upper(),
+        transaction_reference="TMP-" + uuid4().hex.upper(),
         amount=amount,
         transaction_charges=transaction_charges,
         total_debit=total_debit,

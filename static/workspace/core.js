@@ -2,6 +2,7 @@
 export const S = {
   data: null,
   access: "",
+  profilePictureUrl: "",
   portalContext: "lending",
   page: "Dashboard",
   period: "6",

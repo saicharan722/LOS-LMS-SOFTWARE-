@@ -63,11 +63,17 @@ export function isCustomerDemoPreview() {
   );
 }
 export function groups(r) {
+  const withProfile = (portalGroups) => {
+    const accountGroup = portalGroups.find(([label]) => label === "ACCOUNT");
+    if (accountGroup) accountGroup[1].push(["My profile", "user-round"]);
+    else portalGroups.push(["ACCOUNT", [["My profile", "user-round"]]]);
+    return portalGroups;
+  };
   if (
     S.portalContext === "finance_audit" &&
     (FINANCE_AUDIT_ROLES.includes(r) || FDA_ADMIN_ROLES.includes(r))
   )
-    return [
+    return withProfile([
       [
         "FINANCE & AUDIT",
         [
@@ -81,8 +87,7 @@ export function groups(r) {
             : []),
         ],
       ],
-      ["ACCOUNT", [["My profile", "user-round"]]],
-    ];
+    ]);
   if (r === "Collection Manager")
     return [
       [
@@ -199,7 +204,7 @@ export function groups(r) {
       ],
     ];
   if (r === "Finance Manager")
-    return [
+    return withProfile([
       [
         "WORKSPACE",
         [
@@ -228,7 +233,7 @@ export function groups(r) {
           ["Audit log", "scroll-text"],
         ],
       ],
-    ];
+    ]);
   const workspaceGroups = [
     [
       "WORKSPACE",
@@ -275,7 +280,7 @@ export function groups(r) {
           ["Loan Foreclosure & Closure", "file-check-2"],
       ],
     ]);
-  return workspaceGroups;
+  return withProfile(workspaceGroups);
 }
 export const titles = {
   Dashboard: "Workspace overview",
@@ -1212,19 +1217,22 @@ function customers() {
 }
 function profile() {
   const d = S.data,
-    p = d.me;
+    p = d.me,
+    picture = S.profilePictureUrl
+      ? `<img src="${esc(S.profilePictureUrl)}" alt="${esc(p.name)} profile picture">`
+      : esc(
+          p.name
+            .split(" ")
+            .map((n) => n[0])
+            .slice(0, 2)
+            .join(""),
+        );
   return (
     pageTitle(
       "My profile",
       "Manage your personal, contact, and employment information.",
     ) +
-    `<div class="profile-layout"><section class="panel profile-card"><div class="big-initials">${esc(
-      p.name
-        .split(" ")
-        .map((n) => n[0])
-        .slice(0, 2)
-        .join(""),
-    )}</div><h2>${esc(p.name)}</h2><p>${esc(p.email)}</p>${badge(d.role, "blue")}${facts(
+    `<div class="profile-layout"><section class="panel profile-card"><div class="profile-photo-preview">${picture}</div><h2>${esc(p.name)}</h2><p>${esc(p.email)}</p>${badge(d.role, "blue")}<form class="profile-picture-form" data-form="profile-picture"><label class="form-field"><span>Profile picture</span><input class="form-control" type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label><p class="form-help">JPEG, PNG, or WebP; up to 3 MB.</p><div class="form-actions"><button class="action-btn btn-navy" type="submit">${ic("upload", 14)}${S.profilePictureUrl ? "Replace picture" : "Upload picture"}</button>${S.profilePictureUrl ? actBtn("profile-picture-remove", "Remove", "trash-2", "", "btn-lightline") : ""}</div></form>${facts(
       [
         ["KYC status", p.kyc],
         ["Email verification", p.verified ? "Verified" : "Not verified"],

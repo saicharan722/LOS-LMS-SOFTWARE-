@@ -240,6 +240,138 @@ class DemoDisbursementTests(TestCase):
         self.assertEqual(verified.json()["verification_result"], "DEMO VERIFIED")
         return DemoDisbursementBeneficiary.objects.get(pk=beneficiary_id)
 
+    def test_finance_verification_sends_case_to_branch_manager(self):
+        case = self.create_case()
+        case.status = "finance_review"
+        case.finance_verified_by = ""
+        case.finance_verified_at = None
+        case.checklist = {}
+        case.save(
+            update_fields=[
+                "status",
+                "finance_verified_by",
+                "finance_verified_at",
+                "checklist",
+                "updated_at",
+            ]
+        )
+        checklist = {
+            key: True
+            for key in (
+                "sanction_verified",
+                "rate_emi_verified",
+                "charges_verified",
+                "down_payment_confirmed",
+                "documents_verified",
+                "beneficiary_verified",
+            )
+        }
+
+        response = self.api.post(
+            "/api/v1/finance/disbursements/ready/",
+            {
+                "application_reference": case.application_reference,
+                "checklist": checklist,
+                "beneficiary_reference": "hdfcbank-002",
+                "remarks": "approved",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        case.refresh_from_db()
+        self.assertEqual(case.status, "ready_for_branch")
+        self.assertEqual(case.beneficiary_reference, "hdfcbank-002")
+        self.assertEqual(case.checklist["finance"], checklist)
+
+    def test_finance_verification_creates_case_for_accepted_sanction(self):
+        case = self.create_case()
+        application = case.application
+        case.approvals.all().delete()
+        case.delete()
+        checklist = {
+            key: True
+            for key in (
+                "sanction_verified",
+                "rate_emi_verified",
+                "charges_verified",
+                "down_payment_confirmed",
+                "documents_verified",
+                "beneficiary_verified",
+            )
+        }
+
+        response = self.api.post(
+            "/api/v1/finance/disbursements/ready/",
+            {
+                "application_reference": application.application_number,
+                "checklist": checklist,
+                "beneficiary_reference": "hdfcbank-002",
+                "remarks": "approved",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201, response.content)
+        case = LoanDisbursement.objects.get(
+            application_reference=application.application_number
+        )
+        self.assertEqual(case.status, "ready_for_branch")
+        self.assertEqual(case.finance_verified_by, self.finance_id)
+        self.assertEqual(case.beneficiary_reference, "hdfcbank-002")
+        self.assertEqual(case.checklist["finance"], checklist)
+
+    def test_branch_approval_locks_only_the_disbursement_case(self):
+        case = self.create_case()
+        case.approvals.all().delete()
+        case.status = "ready_for_branch"
+        case.approved_by = ""
+        case.approved_at = None
+        case.approval_reference = ""
+        case.checklist = {"finance": case.checklist["finance"]}
+        case.save(
+            update_fields=[
+                "status",
+                "approved_by",
+                "approved_at",
+                "approval_reference",
+                "checklist",
+                "updated_at",
+            ]
+        )
+        self.switch_role("Administrator")
+        checklist = {
+            key: True
+            for key in (
+                "credit_approval",
+                "finance_verification",
+                "sanction_amount",
+                "kyc_verified",
+                "documents_executed",
+                "contribution_confirmed",
+                "vehicle_dealer_verified",
+                "dealer_bank_verified",
+                "insurance_vehicle_docs",
+                "conditions_clear",
+                "beneficiary_amount_match",
+            )
+        }
+
+        response = self.api.post(
+            f"/api/v1/branch/disbursements/cases/{case.pk}/approve/",
+            {
+                "amount": str(case.approved_amount),
+                "checklist": checklist,
+                "remarks": "approved",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        case.refresh_from_db()
+        self.assertEqual(case.status, "approved")
+        self.assertEqual(case.checklist["branch"], checklist)
+
     def test_processing_case_saves_editable_demo_snapshot_without_changing_loan_records(self):
         case = self.create_case()
         case.status = "processing"

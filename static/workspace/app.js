@@ -36,6 +36,8 @@ import {
 let loading = false,
   painting = false;
 const busy = new WeakSet();
+let profilePictureActor = "";
+let profilePictureRequest = 0;
 let loadingSales = false,
   refreshSalesPending = false;
 let loadingBranch = false;
@@ -57,6 +59,32 @@ const FINANCE_AUDIT_ROLES = [
   "System Administrator",
 ];
 let loadingFinanceAudit = false;
+function clearProfilePicture() {
+  profilePictureRequest += 1;
+  if (S.profilePictureUrl) URL.revokeObjectURL(S.profilePictureUrl);
+  S.profilePictureUrl = "";
+  profilePictureActor = "";
+}
+async function loadProfilePicture(force = false) {
+  if (!S.data) return false;
+  const actor = `${S.data.me.id || ""}:${S.data.role}:${S.portalContext}`;
+  if (!force && actor === profilePictureActor) return true;
+  profilePictureActor = actor;
+  profilePictureRequest += 1;
+  const request = profilePictureRequest;
+  if (S.profilePictureUrl) URL.revokeObjectURL(S.profilePictureUrl);
+  S.profilePictureUrl = "";
+  try {
+    const blob = await api("profile-picture/", "GET", null, { blob: true });
+    if (request !== profilePictureRequest || !S.data) return false;
+    if (blob.size > 0) S.profilePictureUrl = URL.createObjectURL(blob);
+  } catch (error) {
+    if (request === profilePictureRequest) toast(error.message, true);
+    return false;
+  }
+  if (request === profilePictureRequest && S.data) render();
+  return request === profilePictureRequest && Boolean(S.data);
+}
 async function loadFinanceAuditData() {
   const page = S.page;
   const advancePage = [
@@ -621,8 +649,14 @@ function render() {
   $("#side-role").textContent = d.displayRole || d.role;
   for (const id of ["#top-avatar", "#side-avatar"]) {
     const e = $(id);
-    e.textContent = initials(d.me.name);
-    e.classList.toggle("photo", d.demo && d.role === "Administrator");
+    e.innerHTML = S.profilePictureUrl
+      ? `<img src="${esc(S.profilePictureUrl)}" alt="">`
+      : esc(initials(d.me.name));
+    e.classList.toggle(
+      "photo",
+      !S.profilePictureUrl && d.demo && d.role === "Administrator",
+    );
+    e.classList.toggle("has-profile-picture", Boolean(S.profilePictureUrl));
   }
   $("#notice-dot").hidden = !d.notices.some((n) => !n.read);
   $("#sidebar-nav").innerHTML = groups(d.role)
@@ -686,6 +720,7 @@ window.addEventListener("hashchange", go);
 window.addEventListener("lendora:update", () => {
   document.body.classList.remove("signed-out");
   document.body.classList.remove("potla-auth");
+  loadProfilePicture();
   render();
   loadSalesData();
   loadCollectionData();
@@ -697,9 +732,13 @@ window.addEventListener("lendora:update", () => {
   loadClosureData();
   loadBranchDirectory();
 });
+window.addEventListener("lendora:profile-picture-updated", (event) => {
+  loadProfilePicture(true).then((loaded) => event.detail?.resolve?.(loaded));
+});
 window.addEventListener("lendora:sales-update", loadSalesData);
 window.addEventListener("lendora:render", render);
 window.addEventListener("lendora:signedout", () => {
+  clearProfilePicture();
   closeModal();
   const roleRoutes = {
     "customer": "/customer/login/",
@@ -755,6 +794,7 @@ window.addEventListener("lendora:signedout", () => {
   showAuth("login", roleCode || "");
 });
 window.addEventListener("lendora:expired", () => {
+  clearProfilePicture();
   S.access = "";
   S.data = null;
   signInPage();

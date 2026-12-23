@@ -3,6 +3,7 @@ from . import api
 from .reports import Reports
 from .mobile import MobileVerification
 from .contact_verification import ContactVerification
+from .profile_picture import ProfilePicture
 from .auto import (
     AutoProducts,
     AutoCustomers,
@@ -384,6 +385,7 @@ urlpatterns = [
     path("auto-loans/payments/", AutoPayments.as_view()),
     path("auto-loans/reports/<str:kind>/", AutoReports.as_view()),
     path("me/mobile/<str:operation>/", MobileVerification.as_view()),
+    path("profile-picture/", ProfilePicture.as_view()),
     path("auth/logout/", api.Logout.as_view()),
     path("auth/<str:operation>/", api.Auth.as_view()),
     path("workspace/", api.WorkspaceView.as_view()),

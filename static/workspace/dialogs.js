@@ -1880,9 +1880,23 @@ export async function action(name, id = "", el = null) {
   if (name === "account") {
     modal(
       "Account & workspace",
-      `<div class="account-caption"><b class="big-initials">${esc(initials(d.me.name))}</b><h3>${esc(d.me.name)}</h3><p>${esc(d.me.email)}</p>${badge(d.role, "blue")}</div><div class="account-actions">${navBtn("My profile", "Manage profile")}${d.demo ? actBtn("workspaces", "Switch demo workspace", "layers-3") : ""}${d.demo ? actBtn("auth-login", "Sign in to a private account", "log-in", "", "btn-navy") : actBtn("logout", "Sign out securely", "log-out")}</div>`,
+      `<div class="account-caption"><b class="big-initials account-photo">${S.profilePictureUrl ? `<img src="${esc(S.profilePictureUrl)}" alt="">` : esc(initials(d.me.name))}</b><h3>${esc(d.me.name)}</h3><p>${esc(d.me.email)}</p>${badge(d.role, "blue")}</div><div class="account-actions">${navBtn("My profile", "Manage profile")}${d.demo ? actBtn("workspaces", "Switch demo workspace", "layers-3") : ""}${d.demo ? actBtn("auth-login", "Sign in to a private account", "log-in", "", "btn-navy") : actBtn("logout", "Sign out securely", "log-out")}</div>`,
       "ACCOUNT CENTER",
     );
+    return;
+  }
+  if (name === "profile-picture-remove") {
+    await api("profile-picture/", "DELETE");
+    const refreshed = new Promise((resolve) => {
+      window.dispatchEvent(
+        new CustomEvent("lendora:profile-picture-updated", {
+          detail: { resolve },
+        }),
+      );
+    });
+    if (!(await refreshed))
+      throw new Error("Picture removed, but the profile could not be refreshed.");
+    toast("Profile picture removed.");
     return;
   }
   if (name === "logout") {
@@ -2895,6 +2909,27 @@ export async function submit(f) {
     b = Object.fromEntries(data),
     d = S.data;
   let r;
+  if (type === "profile-picture") {
+    const file = data.get("file");
+    if (!(file instanceof File) || !file.size)
+      throw new Error("Choose an image to upload.");
+    const upload = new FormData();
+    upload.append("file", file);
+    r = await api("profile-picture/", "POST", upload);
+    const refreshed = new Promise((resolve) => {
+      window.dispatchEvent(
+        new CustomEvent("lendora:profile-picture-updated", {
+          detail: { resolve },
+        }),
+      );
+    });
+    if (!(await refreshed) || !S.profilePictureUrl)
+      throw new Error(
+        "Upload was saved, but the profile picture could not be loaded. Refresh and check your profile.",
+      );
+    toast(r.message || "Profile picture updated.");
+    return;
+  }
   if (type === "dealer-bank-details") {
     await openDemoDisbursement(id);
     toast("Use the DEMO sample beneficiary flow for NEFT / RTGS disbursement.");

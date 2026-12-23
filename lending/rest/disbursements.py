@@ -180,7 +180,7 @@ class FinanceDisbursementReady(APIView):
     def post(self,request):
         w,me,role,branch,broad=identity(request,"finance.disbursement.prepare")
         ref=str(request.data.get("application_reference","")).strip()
-        app=AutoLoanApplication.objects.select_for_update().filter(workspace=w,application_number=ref,status="accepted").select_related("product","vehicle","dealer").first()
+        app=AutoLoanApplication.objects.select_for_update(of=("self",)).filter(workspace=w,application_number=ref,status="accepted").select_related("product","vehicle","dealer").first()
         legacy=next((x for x in w.data.get("applications",[]) if x.get("id")==ref and x.get("stage")=="Accepted"),None)
         domain.require(app or legacy,"Only customer-accepted sanctioned loans can be prepared.",409)
         if app:
@@ -255,7 +255,7 @@ class BranchDisbursementAction(APIView):
             )
         else:
             w,me,role,branch,broad=identity(request,"disbursement.approve",True)
-        case=LoanDisbursement.objects.select_for_update().filter(workspace=w,pk=case_id).select_related("application","application__product","application__vehicle","application__dealer").first()
+        case=LoanDisbursement.objects.select_for_update(of=("self",)).filter(workspace=w,pk=case_id).select_related("application","application__product","application__vehicle","application__dealer").first()
         domain.require(
             case and (operation=="execute" or broad or case.branch==branch),
             "Disbursement case not found.",
